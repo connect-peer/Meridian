@@ -2524,6 +2524,12 @@ async function drawVerificationAdmin() {
   await drawGuardianConsentQueue(body);
   await drawAchievementReviewQueue(body);
   await drawMeridianReportQueue(body);
+  if (user && String(user.e || "").toLowerCase() === "connectpeer00@gmail.com") {
+    var ownerTools = document.createElement("section");
+    ownerTools.className = "box meridian-owner-test-tools";
+    ownerTools.innerHTML = '<h2>Owner test tools</h2><p class="muted">Permanently remove Akshat Gupta’s locked test account and its Meridian files.</p><label for="deleteAkshatConfirmation">Type DELETE AKSHAT TEST ACCOUNT to confirm</label><input id="deleteAkshatConfirmation" autocomplete="off"><button class="btn danger" type="button" data-delete-akshat-test-account>Delete test account</button><p class="muted" data-delete-akshat-status role="status"></p>';
+    body.appendChild(ownerTools);
+  }
 }
 async function drawMeridianFinancialQueue(body) {
   body.querySelectorAll(".meridian-financial-queue").forEach(function (section) { section.remove(); });
@@ -2594,6 +2600,27 @@ if (safetyReviewJumps) safetyReviewJumps.addEventListener("click", function (eve
   if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 document.getElementById("verificationAdminBody").addEventListener("click", async function (event) {
+  var deleteAkshatButton = event.target.closest("[data-delete-akshat-test-account]");
+  if (deleteAkshatButton) {
+    if (!user || String(user.e || "").toLowerCase() !== "connectpeer00@gmail.com" || !isVerificationAdmin) return;
+    var confirmationInput = document.getElementById("deleteAkshatConfirmation"), deletionStatus = document.querySelector("[data-delete-akshat-status]");
+    if (!confirmationInput || confirmationInput.value.trim() !== "DELETE AKSHAT TEST ACCOUNT") {
+      if (deletionStatus) deletionStatus.textContent = "Type the exact confirmation phrase first.";
+      return;
+    }
+    deleteAkshatButton.disabled = true;
+    if (deletionStatus) deletionStatus.textContent = "Removing the test account and its files…";
+    var deletion = await supabaseClient.functions.invoke("meridian-delete-akshat-test-account", { body: { confirmation: confirmationInput.value.trim() } });
+    if (deletion.error || deletion.data && deletion.data.error) {
+      if (deletionStatus) deletionStatus.textContent = deletion.data && deletion.data.error || authErrorText(deletion.error);
+      deleteAkshatButton.disabled = false;
+      return;
+    }
+    if (deletionStatus) deletionStatus.textContent = "Akshat’s test account and Meridian data were deleted.";
+    confirmationInput.disabled = true;
+    deleteAkshatButton.textContent = "Test account deleted";
+    return;
+  }
   var guardianButton = event.target.closest("[data-guardian-consent]");
   if (guardianButton) {
     if (!isVerificationAdmin) return;
