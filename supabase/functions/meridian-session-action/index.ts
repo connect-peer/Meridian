@@ -17,6 +17,11 @@ Deno.serve(async (req) => {
     const now = Date.now(), starts = new Date(row.starts_at).getTime(), ends = new Date(row.ends_at).getTime();
     if (action === "confirmed") {
       if (!mentor || row.status !== "pending" || now > new Date(row.response_deadline).getTime()) return json(409, { error: "This request can no longer be accepted." });
+      if (Number(row.price_inr) === 0 && row.payment_status === "unpaid") {
+        const saved = await db.from("peer_sessions").update({ status: "confirmed", payment_status: "captured" }).eq("id", sessionId).eq("status", "pending");
+        if (saved.error) throw saved.error;
+        return json(200, { ok: true, status: "confirmed", free: true });
+      }
       if (!["held", "captured"].includes(row.payment_status) || !row.razorpay_payment_id) return json(409, { error: "The learner payment is not authorized." });
       let state = String(row.payment_status);
       if (state === "held") {
@@ -40,6 +45,7 @@ Deno.serve(async (req) => {
       const saved = await db.from("peer_sessions").update({ status: action }).eq("id", sessionId).eq("status", "confirmed");
       if (saved.error) throw saved.error;
       if (action === "no_show") return json(200, { ok: true, status: action });
+      if (Number(row.price_inr) === 0) return json(200, { ok: true, status: action, free: true });
       const payout = await db.from("meridian_session_financials").update({ payout_status: "payout_pending", updated_at: new Date().toISOString() }).eq("session_id", sessionId);
       if (payout.error) throw payout.error;
       return json(200, { ok: true, status: action, payoutStatus: "manual_settlement_pending" });

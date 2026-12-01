@@ -177,7 +177,7 @@ function draw() {
         "</div>" +
         (t.me
           ? '<div class="mentor-booking-cta"><button class="btn ghost" data-edit-tutor-card>Edit profile</button></div>'
-          : '<div class="mentor-booking-cta"><button type="button" class="btn ghost mentor-journey-button">View Journey map</button><span>30 min · ₹' + esc(t.sessionPrice || 149) + '</span><button class="btn" data-book-mentor="' + esc(t.user_id) + '">Book a Bearings call</button></div>') +
+          : '<div class="mentor-booking-cta"><button type="button" class="btn ghost mentor-journey-button">View Journey map</button><span>Free · 30 min</span><button class="btn" data-book-mentor="' + esc(t.user_id) + '">Book a Bearings call</button></div>') +
         "</div></article>"
       );
     })
@@ -502,8 +502,8 @@ async function loadTutorDirectory() {
       followerCounts[follow.following_id] = (followerCounts[follow.following_id] || 0) + 1;
       followingCounts[follow.follower_id] = (followingCounts[follow.follower_id] || 0) + 1;
     });
-    (directoryMeta[2].data || []).forEach(function (row) { pricesByUser[row.user_id] = Number(row.session_price_inr || 149); });
-    tutors.forEach(function (tutor) { var media = mediaByUser[tutor.user_id] || {}; tutor.avatarUrl = media.avatar_url || ""; tutor.bannerUrl = media.profile_banner_url || ""; tutor.sessionPrice = pricesByUser[tutor.user_id] || 149; tutor.followerCount = followerCounts[tutor.user_id] || 0; tutor.followingCount = followingCounts[tutor.user_id] || 0; });
+    (directoryMeta[2].data || []).forEach(function (row) { pricesByUser[row.user_id] = 0; });
+    tutors.forEach(function (tutor) { var media = mediaByUser[tutor.user_id] || {}; tutor.avatarUrl = media.avatar_url || ""; tutor.bannerUrl = media.profile_banner_url || ""; tutor.sessionPrice = 0; tutor.followerCount = followerCounts[tutor.user_id] || 0; tutor.followingCount = followingCounts[tutor.user_id] || 0; });
   }
   if (canMentor(user) && !tutors.some(function (tutor) { return tutor.user_id === user.id; })) {
     var ownResults = await withTutorDirectoryTimeout(Promise.all([
@@ -523,7 +523,7 @@ async function loadTutorDirectory() {
         school: user.location && user.location.school || "", city: user.location && user.location.city || "",
         state: user.location && user.location.state || "", country: user.location && user.location.country || "",
         verified: !!(ownStatus && ownStatus.status === "verified"), verificationStatus: statusLabel,
-        available: !!own.is_available, sessionPrice: Number(own.session_price_inr || 149), c: "#2B4EFF", me: true,
+        available: !!own.is_available, sessionPrice: 0, c: "#2B4EFF", me: true,
         avatarUrl: user.avatarUrl || "", bannerUrl: user.bannerUrl || "",
       });
     }
@@ -1526,7 +1526,7 @@ async function openTutor() {
     '<label for="mentorNotFit">When you may not be the right person</label><input id="mentorNotFit" maxlength="240" value="' + esc(existing && existing.advises_not || '') + '" placeholder="Be honest about what you have not experienced">' +
     '<label for="mentorLessons">Mistakes and what you would do differently</label><textarea id="mentorLessons" maxlength="500" rows="3" placeholder="Share a useful lesson from your own path">' + esc(existing && existing.lessons_learned || '') + '</textarea>' +
     '<label for="mentorExams">Exams you know <span class="muted">(comma separated)</span></label><input id="mentorExams" maxlength="240" value="' + esc(existing && (existing.guidance_exams || []).join(', ') || '') + '" placeholder="JEE Main, NEET, Olympiads">' +
-    '<label for="mentorPrice">Price for a 30-minute Bearings call</label><select id="mentorPrice">' + [99,149].map(function (price) { return '<option value="' + price + '"' + (Number(existing && existing.session_price_inr || 149) === price ? ' selected' : '') + '>₹' + price + '</option>'; }).join("") + '</select>' +
+    '<input id="mentorPrice" type="hidden" value="0"><p class="muted">Bearings calls are free for everyone.</p>' +
     '<label for="mentorCap">Maximum sessions in one week</label><select id="mentorCap">' + [4,8,12,16,20,30].map(function (cap) { return '<option value="' + cap + '"' + (Number(existing && existing.weekly_session_cap || 8) === cap ? ' selected' : '') + '>' + cap + ' sessions</option>'; }).join("") + '</select>' +
     '<label for="th">Your experience and how you can help</label><textarea id="th" maxlength="500" rows="3" placeholder="For example: I can share how I built confidence for school debates and prepared for competitions.">' + esc(existing ? existing.headline || "" : "") + '</textarea>' +
     '<section class="journey-editor"><div class="journey-editor-heading"><div><h4>Your journey timeline</h4><p class="muted">Add the choices and stages that could help someone a few steps behind you.</p></div><button type="button" class="btn ghost" id="addJourneyStage">Add stage</button></div><div id="journeyEditorRows">' + (journeyRows.length ? journeyRows.map(journeyMarkup).join('') : journeyMarkup(null)) + '</div></section>' +
@@ -1616,7 +1616,7 @@ async function openTutor() {
     var profileText = [h, document.getElementById("mentorBest").value, document.getElementById("mentorNotFit").value, document.getElementById("mentorLessons").value, document.getElementById("mentorExams").value].join(" ");
     if (meridianContactWarning(profileText)) { er.textContent = "Remove phone numbers, email addresses, links, and social handles from your profile."; return; }
     var exams = document.getElementById("mentorExams").value.split(",").map(function (item) { return item.trim(); }).filter(Boolean).slice(0, 12);
-    var price = Number(document.getElementById("mentorPrice").value), weeklyCap = Number(document.getElementById("mentorCap").value);
+    var price = 0, weeklyCap = Number(document.getElementById("mentorCap").value);
     var mentorData = {
       user_id: user.id,
       headline: h,
@@ -1830,7 +1830,7 @@ function startMentorBooking(tutor) {
   if (!canLearn(user)) { window.alert("Choose Learner or Both in your profile to book a mentor."); return; }
   if (user.safetySchemaAvailable && user.safety && meridianAge(user.safety.date_of_birth) !== null && meridianAge(user.safety.date_of_birth) < 18 && !user.safety.guardian_consent_verified_at) { window.alert("A parent or guardian must confirm consent before bookings unlock. Ask the Meridian safety team for help if you’re waiting."); return; }
   pendingBookingMentorId = tutor.user_id;
-  scheduleMentors = [{ id: tutor.user_id, name: tutor.n || "Verified mentor", price: Number(tutor.sessionPrice || 149) }];
+  scheduleMentors = [{ id: tutor.user_id, name: tutor.n || "Verified mentor", price: 0 }];
   scheduleTypes = [];
   scheduleSlots = [];
   selectedScheduleSlotIndex = null;
@@ -1843,7 +1843,7 @@ function renderBookingForm() {
   var root = document.getElementById("bookingForm"); if (!root) return;
   if (!scheduleMentors.length) { root.innerHTML = '<div class="community-empty">No verified mentors are available for booking right now.</div><a class="btn ghost" href="#home">Browse mentors</a>'; return; }
   var selectedMentor = selectedScheduleMentor();
-  root.innerHTML = '<div class="schedule-form"><input id="sessionType" type="hidden"><p class="session-policy-note">One 30-minute Bearings call · Daily 8:00 AM–8:00 PM IST</p><label>What would you like guidance on? <span class="muted">(20–300 characters; keep it focused on learning)</span><textarea id="bookingQuestion" maxlength="300" minlength="20" rows="3" placeholder="For example: I understand the method, but I take too long on algebra questions. How can I improve my speed?" required></textarea></label><label class="session-date-label">Choose a day<input id="sessionDate" type="date" min="' + isoTodayIn("Asia/Kolkata") + '" value="' + isoTodayIn("Asia/Kolkata") + '"></label><div id="sessionDateStrip" class="session-date-strip" aria-label="Choose a day"></div><p id="sessionBookingMessage" class="muted" role="status"></p></div><div id="sessionSlots" class="schedule-slots"><div class="community-empty">Finding open times…</div></div><div class="session-booking-footer"><span class="session-price-note">₹' + esc(selectedMentor && selectedMentor.price || 149) + ' · 30 minutes</span><button class="btn" id="requestSession" type="button" hidden disabled>Continue to secure payment</button></div>';
+  root.innerHTML = '<div class="schedule-form"><input id="sessionType" type="hidden"><p class="session-policy-note">One free 30-minute Bearings call · Daily 8:00 AM–8:00 PM IST</p><label>What would you like guidance on? <span class="muted">(20–300 characters; keep it focused on learning)</span><textarea id="bookingQuestion" maxlength="300" minlength="20" rows="3" placeholder="For example: I understand the method, but I take too long on algebra questions. How can I improve my speed?" required></textarea></label><label class="session-date-label">Choose a day<input id="sessionDate" type="date" min="' + isoTodayIn("Asia/Kolkata") + '" value="' + isoTodayIn("Asia/Kolkata") + '"></label><div id="sessionDateStrip" class="session-date-strip" aria-label="Choose a day"></div><p id="sessionBookingMessage" class="muted" role="status"></p></div><div id="sessionSlots" class="schedule-slots"><div class="community-empty">Finding open times…</div></div><div class="session-booking-footer"><span class="session-price-note">Free · 30 minutes</span><button class="btn" id="requestSession" type="button" hidden disabled>Request free call</button></div>';
   paintSessionDateStrip();
   document.getElementById("sessionDate").onchange = function () { paintSessionDateStrip(); loadSessionSlots(); };
   document.getElementById("sessionDateStrip").onclick = function (event) {
@@ -1868,18 +1868,13 @@ function renderBookingForm() {
     var question = document.getElementById("bookingQuestion"), questionText = question ? question.value.trim() : "", status = document.getElementById("sessionBookingMessage");
     if (questionText.length < 20 || questionText.length > 300) { if (status) status.textContent = "Add a learning question between 20 and 300 characters."; if (question) question.focus(); return; }
     if (meridianContactWarning(questionText)) { if (status) status.textContent = "For safety, remove phone numbers, emails, links, and social handles. Ask your learning question without private contact details."; if (question) question.focus(); return; }
-    request.disabled = true; request.textContent = "Preparing secure payment…";
+    request.disabled = true; request.textContent = "Sending request…";
     var chosen = scheduleSlots[selectedScheduleSlotIndex];
     var result = await supabaseClient.from("peer_sessions").insert({ connection_id: null, session_type_id: scheduleSlotsContext.typeId, learner_id: user.id, mentor_id: scheduleSlotsContext.mentorId, starts_at: chosen.starts_at, ends_at: chosen.ends_at, timezone: chosen.timezone, learner_note: questionText, status: "pending" }).select("id,price_inr").single();
-    if (result.error) { if (status) status.textContent = authErrorText(result.error); request.disabled = false; request.textContent = "Continue to secure payment"; return; }
-    var orderResult = await supabaseClient.functions.invoke("meridian-create-order", { body: { sessionId: result.data.id } });
-    if (orderResult.error || !orderResult.data) {
-      await supabaseClient.rpc("meridian_abandon_unpaid_booking", { p_session_id: result.data.id });
-      if (status) status.textContent = orderResult.error ? authErrorText(orderResult.error) : "Secure payments are not set up yet. Please try again later.";
-      request.disabled = false; request.textContent = "Continue to secure payment"; await loadSessionSlots(); return;
-    }
-    if (status) status.textContent = "Choose a payment method. Your booking will be sent to the mentor after payment is verified.";
-    openMeridianCheckout(orderResult.data, result.data.id, request, status);
+    if (result.error) { if (status) status.textContent = authErrorText(result.error); request.disabled = false; request.textContent = "Request free call"; return; }
+    if (status) status.textContent = "Your free call request has been sent. The Mentor will confirm it.";
+    request.textContent = "Request sent"; request.disabled = true; selectedScheduleSlotIndex = null;
+    await loadSessionSlots(); await loadPeerSessionList();
   };
   loadSessionTypes();
 }
@@ -1953,7 +1948,7 @@ function peerSessionRowMarkup(row) {
   if (isMentor && row.status === "pending") actions = '<button class="btn" data-session-action="confirmed" data-session-id="' + esc(row.id) + '">Confirm</button><button class="btn ghost" data-session-action="declined" data-session-id="' + esc(row.id) + '">Decline</button>';
   if (isMentor && row.status === "confirmed") actions = '<button class="btn" data-session-action="completed" data-session-id="' + esc(row.id) + '">Mark completed</button><button class="btn ghost" data-session-action="no_show" data-session-id="' + esc(row.id) + '">Mark no-show</button>';
   var starts = new Date(row.starts_at).getTime(), ends = new Date(row.ends_at).getTime();
-  if (row.status === "confirmed" && row.payment_status === "captured" && now >= starts - 5 * 60 * 1000 && now < ends) videoControl = '<button class="btn" data-video-session="' + esc(row.id) + '" data-video-peer="' + esc(isMentor ? row.learner_id : row.mentor_id) + '">Join video</button>';
+  if (row.status === "confirmed" && (row.payment_status === "captured" || Number(row.price_inr) === 0) && now >= starts - 5 * 60 * 1000 && now < ends) videoControl = '<button class="btn" data-video-session="' + esc(row.id) + '" data-video-peer="' + esc(isMentor ? row.learner_id : row.mentor_id) + '">Join video</button>';
   if (row.status === "confirmed") {
     if (now >= ends) chatControl = '<button class="btn ghost" data-session-chat="' + esc(row.id) + '">View chat history</button>';
     else if (now >= starts) chatControl = '<button class="btn" data-session-chat="' + esc(row.id) + '">Open session chat</button>';
@@ -2031,7 +2026,7 @@ document.getElementById("meridianMuteVideo").addEventListener("click", async fun
 async function loadPeerSessionList() {
   var root = document.getElementById("sessionList"); if (!root || !user) return;
   root.innerHTML = '<div class="local-loading">Loading your sessions…</div>';
-  var result = await supabaseClient.from("peer_sessions").select("id,connection_id,session_type_id,learner_id,mentor_id,starts_at,ends_at,timezone,status,learner_note,mentor_note,payment_status,learner:profiles!peer_sessions_learner_id_fkey(display_name),mentor:profiles!peer_sessions_mentor_id_fkey(display_name)").order("starts_at", { ascending: true }).limit(100);
+  var result = await supabaseClient.from("peer_sessions").select("id,connection_id,session_type_id,learner_id,mentor_id,starts_at,ends_at,timezone,status,learner_note,mentor_note,payment_status,price_inr,learner:profiles!peer_sessions_learner_id_fkey(display_name),mentor:profiles!peer_sessions_mentor_id_fkey(display_name)").order("starts_at", { ascending: true }).limit(100);
   if (result.error) { root.innerHTML = '<div class="community-empty">Could not load sessions: ' + esc(authErrorText(result.error)) + '</div>'; return; }
   var rows = result.data || [];
   if (!rows.length) { root.innerHTML = '<div class="community-empty">No booked sessions yet. Choose a verified mentor to request a time.</div>'; return; }
@@ -2049,7 +2044,7 @@ async function loadPeerSessionHistory() {
   var root = document.getElementById("sessionHistory");
   if (!root) return;
   if (!user) { root.innerHTML = '<div class="community-empty">Sign in to view your session history.</div><a class="btn ghost" href="#me">My page</a>'; return; }
-  var result = await supabaseClient.from("peer_sessions").select("id,connection_id,session_type_id,learner_id,mentor_id,starts_at,ends_at,timezone,status,learner_note,mentor_note,payment_status,learner:profiles!peer_sessions_learner_id_fkey(display_name),mentor:profiles!peer_sessions_mentor_id_fkey(display_name)").order("starts_at", { ascending: false }).limit(100);
+  var result = await supabaseClient.from("peer_sessions").select("id,connection_id,session_type_id,learner_id,mentor_id,starts_at,ends_at,timezone,status,learner_note,mentor_note,payment_status,price_inr,learner:profiles!peer_sessions_learner_id_fkey(display_name),mentor:profiles!peer_sessions_mentor_id_fkey(display_name)").order("starts_at", { ascending: false }).limit(100);
   if (result.error) { root.innerHTML = '<div class="community-empty">Could not load session history: ' + esc(authErrorText(result.error)) + '</div>'; return; }
   var now = Date.now();
   var historyRows = (result.data || []).filter(function (row) {

@@ -14,10 +14,10 @@ Deno.serve(async (req) => {
     const accessKey = Deno.env.get("MERIDIAN_100MS_ACCESS_KEY"), appSecret = Deno.env.get("MERIDIAN_100MS_APP_SECRET"), templateId = Deno.env.get("MERIDIAN_100MS_TEMPLATE_ID");
     if (!accessKey || !appSecret || !templateId) return json(503, { error: "In-site video is not configured yet." });
     const db = adminClient();
-    const { data: session, error } = await db.from("peer_sessions").select("id,learner_id,mentor_id,status,payment_status,starts_at,ends_at,video_room_id").eq("id", sessionId).maybeSingle();
+    const { data: session, error } = await db.from("peer_sessions").select("id,learner_id,mentor_id,status,payment_status,price_inr,starts_at,ends_at,video_room_id").eq("id", sessionId).maybeSingle();
     if (error || !session || ![session.learner_id, session.mentor_id].includes(user.id)) return json(404, { error: "This booking is unavailable." });
     const now = Date.now(), start = new Date(session.starts_at).getTime(), end = new Date(session.ends_at).getTime();
-    if (session.status !== "confirmed" || session.payment_status !== "captured" || now < start - 5 * 60_000 || now >= end) return json(409, { error: "Video opens five minutes before the confirmed call and closes when it ends." });
+    if (session.status !== "confirmed" || (session.payment_status !== "captured" && !(Number(session.price_inr) === 0 && session.payment_status === "unpaid")) || now < start - 5 * 60_000 || now >= end) return json(409, { error: "Video opens five minutes before the confirmed call and closes when it ends." });
     let roomId = session.video_room_id as string | null;
     if (!roomId) {
       const token = await managementToken(accessKey, appSecret);
