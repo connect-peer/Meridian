@@ -513,9 +513,9 @@ begin
     end if;
     if new.timezone <> 'Asia/Kolkata' or new.ends_at - new.starts_at <> interval '30 minutes' or new.starts_at <= now()
        or extract(hour from new.starts_at at time zone 'Asia/Kolkata') < 8
-       or extract(hour from new.starts_at at time zone 'Asia/Kolkata') >= 20
+       or (new.starts_at at time zone 'Asia/Kolkata')::time > time '23:30'
        or mod(extract(minute from new.starts_at at time zone 'Asia/Kolkata')::integer, 30) <> 0 then
-      raise exception 'Choose an open 30-minute time between 8:00 AM and 8:00 PM India time.' using errcode = '23514';
+      raise exception 'Choose an open 30-minute time between 8:00 AM and midnight India time (last start 11:30 PM).' using errcode = '23514';
     end if;
     if exists (select 1 from public.peer_blocked_times b where b.mentor_id = new.mentor_id
       and b.starts_at < new.ends_at and b.ends_at > new.starts_at) then
