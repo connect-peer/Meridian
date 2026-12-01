@@ -11,6 +11,7 @@
     <meta name="application-name" content="Meridian">
     <meta name="apple-mobile-web-app-title" content="Meridian">
     <meta name="theme-color" content="#0B0B0C">
+    <link rel="icon" type="image/svg+xml" href="assets/brand/meridian-icon-yellow.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -2457,12 +2458,23 @@ header nav #meridianNotificationBell:hover { background: #1A1A1A !important; }
   }
   .tabbar a { flex: 1 1 20%; min-height: 48px; align-items: center; justify-content: center; padding: 8px 4px; font-size: 14px; }
 }
+.brand-wordmark { display:block; width:clamp(116px, 10vw, 156px); height:auto; }
+.auth-brand-wordmark { display:block; width:min(190px, 62vw); height:auto; }
+.profile-step-brand .auth-brand-wordmark { width:min(210px, 62vw); }
+.startup-loader { background:#000; }
+.startup-brand { width:min(760px, 88vw); gap:16px; }
+.startup-brand .brand-banner { display:block; width:100%; height:auto; }
+.startup-brand .startup-spinner { border-color:rgba(255,255,255,.25); border-top-color:#ffe94a; }
+@media (max-width:700px) {
+  .brand-wordmark { width:clamp(104px, 32vw, 140px); }
+  .startup-brand { width:min(620px, 92vw); }
+}
 </style>
   </head>
   <body>
     <header>
       <div class="wrap">
-        <a class="logo" href="#home" aria-label="Meridian home"><i></i>Meridian <span class="app-version" id="appVersion">v2.4.0</span></a>
+        <a class="logo" href="#home" aria-label="Meridian home"><img class="brand-wordmark" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"><span class="app-version" id="appVersion">v2.4.0</span></a>
         <nav aria-label="Main navigation">
           <a class="h" data-nav="feed" href="#feed">Home</a
           ><a class="h" data-nav="home" data-workspace-nav="learner" href="#home">Find</a
@@ -2488,7 +2500,7 @@ header nav #meridianNotificationBell:hover { background: #1A1A1A !important; }
         </nav>
       </div>
     </header>
-    <div class="startup-loader" id="startupLoader" role="status" aria-live="polite"><div class="startup-brand"><i></i><b>Meridian</b><span class="startup-spinner"></span><span class="startup-caption">Find your bearings. Ask someone who’s been there.</span></div></div>
+    <div class="startup-loader" id="startupLoader" role="status" aria-live="polite"><div class="startup-brand"><img class="brand-banner" src="assets/brand/meridian-banner-1500x500.svg" alt="Meridian"><span class="startup-spinner"></span><span class="startup-caption">Find your bearings. Ask someone who’s been there.</span></div></div>
 
     <div class="app-layout">
       <nav class="app-rail" aria-label="Main navigation">
