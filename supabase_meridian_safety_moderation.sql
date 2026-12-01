@@ -193,9 +193,6 @@ begin
   if birth_date is null then
     raise exception 'Finish your private age and guardian setup before using Meridian.' using errcode='42501';
   end if;
-  if birth_date > current_date - interval '14 years' then
-    raise exception 'Meridian is currently available to learners aged 14 and older.' using errcode='42501';
-  end if;
   if birth_date > current_date - interval '18 years' and not coalesce(guardian_ok,false) then
     raise exception 'Verified parent or guardian consent is required before using Meridian.' using errcode='42501';
   end if;
@@ -488,8 +485,8 @@ begin
       raise exception 'Choose a Senior one to three classes ahead of you.' using errcode = '42501';
     end if;
     select date_of_birth into learner_birth from public.meridian_account_safety where user_id = actor;
-    if learner_birth is null or learner_birth > current_date - interval '14 years' then
-      raise exception 'Meridian calls are available from age 14.' using errcode = '42501';
+    if learner_birth is null then
+      raise exception 'Complete the private date-of-birth check before booking.' using errcode = '42501';
     end if;
     if learner_birth > current_date - interval '18 years' and not exists (
       select 1 from public.meridian_account_safety where user_id = actor and guardian_consent_verified_at is not null
@@ -498,9 +495,12 @@ begin
       raise exception 'This Journey map is not currently available for bookings.' using errcode = '42501';
     end if;
     select date_of_birth into mentor_birth from public.meridian_account_safety where user_id = new.mentor_id;
-    if mentor_birth is null or mentor_birth > current_date - interval '14 years' then
-      raise exception 'This Senior is not cleared for bookings.' using errcode = '42501';
+    if mentor_birth is null then
+      raise exception 'A date of birth is required for mentor bookings.' using errcode = '42501';
     end if;
+    if mentor_birth > current_date - interval '18 years' and not exists (
+      select 1 from public.meridian_account_safety where user_id = new.mentor_id and guardian_consent_verified_at is not null
+    ) then raise exception 'Verified guardian consent is required for mentors under 18.' using errcode = '42501'; end if;
     if learner_birth > current_date - interval '18 years' and not exists (
       select 1 from public.meridian_account_safety where user_id = new.mentor_id and mentor_cleared_for_minors
     ) then raise exception 'This Senior is not yet cleared to meet younger learners.' using errcode = '42501'; end if;
@@ -884,8 +884,10 @@ begin
       from public.profiles pl where pl.id=tp.user_id) background on true
     where tp.is_available and public.is_peer_mentor_bookable(tp.user_id)
       and pr.grade between learner_grade+1 and learner_grade+3
-      and born.mentor_birth is not null and born.mentor_birth<=current_date-interval '14 years'
-      and learner_birth is not null and learner_birth<=current_date-interval '14 years'
+      and born.mentor_birth is not null
+      and (born.mentor_birth<=current_date-interval '18 years' or exists(
+        select 1 from public.meridian_account_safety ms where ms.user_id=tp.user_id and ms.guardian_consent_verified_at is not null))
+      and learner_birth is not null
       and (learner_birth<=current_date-interval '18 years' or exists(
         select 1 from public.meridian_account_safety ms where ms.user_id=tp.user_id and ms.mentor_cleared_for_minors))
       and tp.guidance_languages && goal.preferred_languages

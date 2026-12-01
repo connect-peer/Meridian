@@ -1209,10 +1209,10 @@ function openOnboarding(changeRole) {
   var savedGuidance = user.guidance || {};
   var savedSafety = user.safety || {};
   var rolePicker = '<fieldset class="role-options"><legend>How do you want to use Meridian?</legend><button type="button" class="role-option' + (selectedRole === "learner" || selectedRole === "student" ? " selected" : "") + '" data-role="learner" aria-pressed="' + (selectedRole === "learner" || selectedRole === "student") + '"><strong>Learner</strong><span>Find a Meridian Mentor, ask questions, and get guidance.</span></button><button type="button" class="role-option' + (selectedRole === "mentor" || selectedRole === "tutor" ? " selected" : "") + '" data-role="mentor" aria-pressed="' + (selectedRole === "mentor" || selectedRole === "tutor") + '"><strong>Meridian Mentor</strong><span>Share what you know and guide learners in lower classes.</span></button><button type="button" class="role-option' + (selectedRole === "both" ? " selected" : "") + '" data-role="both" aria-pressed="' + (selectedRole === "both") + '"><strong>Both</strong><span>Get guidance from mentors and guide learners in lower classes.</span></button></fieldset>';
-  var gradeOptions = [9, 10, 11, 12].map(function (grade) { return '<option value="' + grade + '"' + (Number(user.grade) === grade ? " selected" : "") + '>Class ' + grade + '</option>'; }).join("");
+  var gradeOptions = [8, 9, 10, 11, 12].map(function (grade) { return '<option value="' + grade + '"' + (Number(user.grade) === grade ? " selected" : "") + '>Class ' + grade + '</option>'; }).join("");
   var goalOptions = learnerGoalDecisionChoices.map(function (item) { return '<option value="' + item[0] + '"' + (savedGuidance.goal_decision === item[0] ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join("");
   var boardOptions = learnerBoardChoices.map(function (item) { return '<option value="' + esc(item) + '"' + (savedGuidance.board === item ? ' selected' : '') + '>' + esc(item) + '</option>'; }).join("");
-  var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">A quick safety check</h1><p class="profile-step-hint">Your date of birth and guardian details stay private.</p><label for="profileDob">Date of birth</label><input id="profileDob" type="date" max="' + new Date().toISOString().slice(0,10) + '" required value="' + esc(savedSafety.date_of_birth || "") + '"><div id="guardianFields"' + ((savedSafety.guardian_contact && !savedSafety.guardian_consent_verified_at) ? '' : ' hidden') + '><p class="profile-step-hint">Learners under 18 need a parent or guardian to confirm consent before bookings unlock.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="email" maxlength="254" value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"></div></section>' : '';
+  var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">A quick safety check</h1><p class="profile-step-hint">Your date of birth and guardian details stay private.</p><label for="profileDob">Date of birth</label><input id="profileDob" type="date" max="' + new Date().toISOString().slice(0,10) + '" required value="' + esc(savedSafety.date_of_birth || "") + '"><div id="guardianFields"' + ((savedSafety.guardian_contact && !savedSafety.guardian_consent_verified_at) ? '' : ' hidden') + '><p class="profile-step-hint">Anyone under 18 needs a parent or guardian to confirm consent before bookings unlock.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="email" maxlength="254" value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"></div></section>' : '';
   dbody.innerHTML = '<div class="profile-stepper" id="profileStepper">' +
     '<button class="profile-step-close" id="cancelProfile" type="button" aria-label="Close profile setup"' + (setupRequired ? ' hidden' : '') + '>×</button>' +
     '<div class="profile-step-main"><div class="profile-step-top"><span class="profile-step-counter" data-step-counter></span><div class="profile-step-segments" data-step-segments role="progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" data-step-progress></div></div>' +
@@ -1263,12 +1263,12 @@ function openOnboarding(changeRole) {
     root: profileStepperRoot,
     steps: [
       { panel: "name", brandLine: "Start with the name you want your community to see.", validate: function () { return document.getElementById("profileName").value.trim() ? "" : "Add your name to continue."; } },
-      { panel: "class", brandLine: "Your class helps us find guidance that fits your stage.", validate: function () { var grade = Number(document.getElementById("profileGrade").value); return !grade || !selectedRole ? "Choose your class and account type to continue." : grade < 9 || grade > 12 ? "Choose a class from 9 to 12." : ""; } },
+      { panel: "class", brandLine: "Your class helps us find guidance that fits your stage.", validate: function () { var grade = Number(document.getElementById("profileGrade").value); return !grade || !selectedRole ? "Choose your class and account type to continue." : grade < 8 || grade > 12 ? "Choose a class from 8 to 12." : ""; } },
       { panel: "goal", enabled: function () { return canLearn({ role: selectedRole }); }, brandLine: "Tell us what you are working toward.", validate: function () { return !document.getElementById("learnerGoalDecision").value ? "Choose a guidance goal to continue." : document.getElementById("learnerGoalDecision").value === "other" && !document.getElementById("learnerGoalOther").value.trim() ? "Describe the guidance you are looking for." : ""; } },
       { panel: "subjects", enabled: function () { return canLearn({ role: selectedRole }); }, brandLine: "Choose the topics where another learner’s experience could help.", validate: function () { var other = dbody.querySelector('input[name="learnerHelpSubjects"][value="Other"]:checked'); return other && !dbody.querySelector('[data-other-answer="learnerHelpSubjects"]').value.trim() ? "Tell us which other subject or skill you want help with." : dbody.querySelectorAll('input[name="learnerHelpSubjects"]:checked').length <= 3 ? "" : "Choose no more than three subjects."; } },
       { panel: "board", enabled: function () { return canLearn({ role: selectedRole }); }, brandLine: "We use your board and languages to make better matches.", validate: function () { var other = dbody.querySelector('input[name="learnerLanguages"][value="Other"]:checked'); return !document.getElementById("learnerBoard").value ? "Choose your board to continue." : other && !dbody.querySelector('[data-other-answer="learnerLanguages"]').value.trim() ? "Tell us which other language you prefer." : learnerSelectedArray("learnerLanguages").length ? "" : "Choose at least one preferred language."; } },
       { panel: "location", brandLine: "Your city and school help us find a closer match.", validate: function () { return ["profileSchool", "profileCity", "profileState", "profileCountry"].every(function (id) { return document.getElementById(id).value.trim(); }) ? "" : "Add your school, city, state, and country to continue."; } },
-      { panel: "safety", enabled: function () { return !!user.safetySchemaAvailable; }, brandLine: "Your date of birth and guardian details stay private.", validate: function () { var date = birthInput.value, age = profileAge(date); if (!date) return "Add your date of birth to continue."; if (age < 14) return "Meridian is available to learners aged 14 and over. Please check back when you are 14."; if (age < 18 && (!document.getElementById("guardianName").value.trim() || !document.getElementById("guardianEmail").value.trim())) return "A parent or guardian name and email are required for learners under 18."; return ""; } },
+      { panel: "safety", enabled: function () { return !!user.safetySchemaAvailable; }, brandLine: "Your date of birth and guardian details stay private.", validate: function () { var date = birthInput.value, age = profileAge(date); if (!date) return "Add your date of birth to continue."; if (age < 18 && !savedSafety.guardian_consent_verified_at && (!document.getElementById("guardianName").value.trim() || !document.getElementById("guardianEmail").value.trim())) return "A parent or guardian name and email are required for anyone under 18."; return ""; } },
     ],
     preview: profileStepPreview,
     onFinish: function () {
@@ -1323,12 +1323,11 @@ function openOnboarding(changeRole) {
       message.textContent = "Add your name, class, school, city, state, country, and account type.";
       return;
     }
-    if (grade < 9 || grade > 12) { message.textContent = "Choose a class from 9 to 12."; return; }
+    if (grade < 8 || grade > 12) { message.textContent = "Choose a class from 8 to 12."; return; }
     if (user.safetySchemaAvailable) {
       if (!birthDate) { message.textContent = "Add your date of birth to continue."; return; }
       var dob = new Date(birthDate + "T00:00:00"), nowDate = new Date(), age = nowDate.getFullYear() - dob.getFullYear() - (nowDate < new Date(nowDate.getFullYear(), dob.getMonth(), dob.getDate()) ? 1 : 0);
-      if (age < 14) { message.textContent = "Meridian is available to learners aged 14 and over. Please check back when you are 14."; return; }
-      if (age < 18 && (!guardianName || !guardianEmail)) { message.textContent = "A parent or guardian name and email are required for learners under 18."; return; }
+      if (age < 18 && !savedSafety.guardian_consent_verified_at && (!guardianName || !guardianEmail)) { message.textContent = "A parent or guardian name and email are required for anyone under 18."; return; }
     }
     if (needsLearnerGoals && (!guidance.goal_decision || !guidance.board || guidance.preferred_languages.length < 1 || guidance.help_subjects.length > 3)) {
       message.textContent = "Choose a guidance goal, your board, and at least one preferred language. Choose no more than three subjects.";
@@ -1871,7 +1870,16 @@ function renderBookingForm() {
     request.disabled = true; request.textContent = "Sending request…";
     var chosen = scheduleSlots[selectedScheduleSlotIndex];
     var result = await supabaseClient.from("peer_sessions").insert({ connection_id: null, session_type_id: scheduleSlotsContext.typeId, learner_id: user.id, mentor_id: scheduleSlotsContext.mentorId, starts_at: chosen.starts_at, ends_at: chosen.ends_at, timezone: chosen.timezone, learner_note: questionText, status: "pending" }).select("id,price_inr").single();
-    if (result.error) { if (status) status.textContent = authErrorText(result.error); request.disabled = false; request.textContent = "Request free call"; return; }
+    if (result.error) {
+      if (status) {
+        var bookingMentor = selectedScheduleMentor();
+        var bookingError = authErrorText(result.error);
+        status.textContent = /This Senior is not cleared for bookings/i.test(bookingError)
+          ? bookingError + " Booking mentor: " + (bookingMentor && bookingMentor.name || "Unknown") + " (" + scheduleSlotsContext.mentorId + ")."
+          : bookingError;
+      }
+      request.disabled = false; request.textContent = "Request free call"; return;
+    }
     if (status) status.textContent = "Your free call request has been sent. The Mentor will confirm it.";
     request.textContent = "Request sent"; request.disabled = true; selectedScheduleSlotIndex = null;
     await loadSessionSlots(); await loadPeerSessionList();
@@ -2522,6 +2530,7 @@ async function drawVerificationAdmin() {
   }
   }
   await drawGuardianConsentQueue(body);
+  await drawMinorMentorClearanceQueue(body);
   await drawAchievementReviewQueue(body);
   await drawMeridianReportQueue(body);
   if (user && String(user.e || "").toLowerCase() === "connectpeer00@gmail.com") {
@@ -2538,14 +2547,27 @@ async function drawMeridianFinancialQueue(body) {
   body.appendChild(section);
   await loadMeridianFinancialLedger(section.querySelector("[data-ledger-content]"), true);
 }
+async function drawMinorMentorClearanceQueue(body) {
+  body.querySelectorAll(".minor-mentor-clearance-queue").forEach(function (section) { section.remove(); });
+  var section = document.createElement("section"); section.className = "minor-mentor-clearance-queue safety-review-section"; section.id = "safety-minor-mentors";
+  section.innerHTML = '<h2>Clearance to guide minors</h2><p class="muted">Review verified school documents and confirm guardian consent for mentors under 18 before approving this separate safety clearance.</p>';
+  var result = await supabaseClient.rpc("meridian_minor_mentor_clearance_queue");
+  if (result.error) section.insertAdjacentHTML("beforeend", '<div class="box">This queue could not load: ' + esc(authErrorText(result.error)) + '. Apply meridian_minor_mentor_clearance.sql to enable it.</div>');
+  else if (!result.data || !result.data.length) section.insertAdjacentHTML("beforeend", '<div class="box">No eligible mentors are waiting for clearance.</div>');
+  else result.data.forEach(function (row) {
+    var prior = row.last_decision ? '<p class="muted">Previous review: ' + esc(row.last_decision) + (row.last_note ? ' · ' + esc(row.last_note) : '') + '</p>' : '';
+    section.insertAdjacentHTML("beforeend", '<article class="box"><h3>' + esc(row.display_name || "Mentor") + ' · Class ' + esc(row.grade || "—") + '</h3><p class="muted">' + esc(row.school || "School not listed") + ' · School ID and fee receipt verified · ' + (row.mentor_is_under_18 ? 'Guardian consent verified' : 'Date of birth verified') + '</p>' + prior + '<label>Private reviewer note (optional)<input data-minor-mentor-note="' + esc(row.mentor_id) + '" maxlength="500"></label><div class="row"><button type="button" class="btn" data-minor-mentor-decision="approved" data-mentor-id="' + esc(row.mentor_id) + '">Approve clearance</button><button type="button" class="btn ghost" data-minor-mentor-decision="rejected" data-mentor-id="' + esc(row.mentor_id) + '">Decline</button></div></article>');
+  });
+  body.appendChild(section);
+}
 async function drawGuardianConsentQueue(body) {
   body.querySelectorAll(".guardian-consent-queue").forEach(function (section) { section.remove(); });
   var section = document.createElement("section"); section.className = "guardian-consent-queue safety-review-section"; section.id = "safety-guardians";
-  section.innerHTML = '<h2>Guardian consent checks</h2><p class="muted">Confirm consent privately with the parent or guardian before unlocking bookings for a learner under 18. Do not approve from their self-reported form alone.</p>';
+  section.innerHTML = '<h2>Guardian consent checks</h2><p class="muted">Confirm consent privately with the parent or guardian before unlocking bookings for anyone under 18. Do not approve from their self-reported form alone.</p>';
   var result = await supabaseClient.from("meridian_account_safety").select("user_id,date_of_birth,guardian_name,guardian_contact,guardian_contact_type,guardian_consent_verified_at").is("guardian_consent_verified_at", null).not("guardian_contact", "is", null).order("created_at", { ascending: true }).limit(100);
   if (result.error) section.insertAdjacentHTML("beforeend", '<div class="box">Guardian checks could not load: ' + esc(authErrorText(result.error)) + '</div>');
   else {
-    var candidates = (result.data || []).filter(function (row) { var age = meridianAge(row.date_of_birth); return age !== null && age >= 14 && age < 18; });
+    var candidates = (result.data || []).filter(function (row) { var age = meridianAge(row.date_of_birth); return age !== null && age < 18; });
     if (!candidates.length) section.insertAdjacentHTML("beforeend", '<div class="box">No guardian consent checks waiting.</div>');
     else {
       var ids = candidates.map(function (row) { return row.user_id; }), names = {};
@@ -2619,6 +2641,20 @@ document.getElementById("verificationAdminBody").addEventListener("click", async
     if (deletionStatus) deletionStatus.textContent = "Akshat’s test account and Meridian data were deleted.";
     confirmationInput.disabled = true;
     deleteAkshatButton.textContent = "Test account deleted";
+    return;
+  }
+  var minorMentorButton = event.target.closest("[data-minor-mentor-decision]");
+  if (minorMentorButton) {
+    if (!isVerificationAdmin) return;
+    var reviewNote = document.querySelector('[data-minor-mentor-note="' + minorMentorButton.dataset.mentorId + '"]');
+    minorMentorButton.disabled = true;
+    var clearance = await supabaseClient.rpc("meridian_review_minor_mentor_clearance", {
+      p_mentor_id: minorMentorButton.dataset.mentorId,
+      p_decision: minorMentorButton.dataset.minorMentorDecision,
+      p_note: reviewNote ? reviewNote.value.trim() || null : null,
+    });
+    if (clearance.error) { window.alert(authErrorText(clearance.error)); minorMentorButton.disabled = false; return; }
+    await drawVerificationAdmin();
     return;
   }
   var guardianButton = event.target.closest("[data-guardian-consent]");
