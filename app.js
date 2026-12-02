@@ -2880,9 +2880,16 @@ document.getElementById("publishSocialPost").addEventListener("click", async fun
   }
   var created = await supabaseClient.from("posts").insert({ author_id: user.id, content: content, post_type: "general", media_url: mediaUrl, media_type: type }).select("id").single();
   if (created.error) { if (mediaPath) await supabaseClient.storage.from("post-media").remove([mediaPath]); message.textContent = authErrorText(created.error); }
-  else { document.getElementById("socialPostText").value = ""; document.getElementById("socialPostMedia").value = ""; socialMediaFile = null; message.textContent = "Posted to your learning feed."; document.getElementById("socialPostPreview").hidden = true; document.getElementById("socialPostPreview").innerHTML = ""; document.getElementById("socialMediaName").textContent = "Up to 50 MB"; await loadSocialFeed(); }
+  else { document.getElementById("socialPostText").value = ""; document.getElementById("socialPostMedia").value = ""; socialMediaFile = null; message.textContent = "Posted to your learning feed."; document.getElementById("socialPostPreview").hidden = true; document.getElementById("socialPostPreview").innerHTML = ""; document.getElementById("socialMediaName").textContent = "Up to 50 MB"; document.getElementById("socialComposeDialog").close(); await loadSocialFeed(); }
   button.disabled = false; button.textContent = "Post";
 });
+document.getElementById("openSocialCompose").addEventListener("click", function () {
+  if (!user) { openSign(); return; }
+  document.getElementById("socialComposeDialog").showModal();
+  document.getElementById("socialPostText").focus();
+});
+document.getElementById("closeSocialCompose").addEventListener("click", function () { document.getElementById("socialComposeDialog").close(); });
+document.getElementById("socialComposeDialog").addEventListener("click", function (event) { if (event.target === this) this.close(); });
 document.getElementById("refreshSocialFeed").addEventListener("click", loadSocialFeed);
 document.getElementById("socialPostList").addEventListener("click", async function (event) {
   var like = event.target.closest("[data-social-like]"), del = event.target.closest("[data-social-delete]"), focus = event.target.closest("[data-social-focus]"), report = event.target.closest("[data-social-report]");
@@ -3075,6 +3082,13 @@ flist.addEventListener("click", async function (e) {
 });
 var ft = document.getElementById("fText"),
   fc = document.getElementById("fCount");
+document.getElementById("openDoubtCompose").addEventListener("click", function () {
+  if (!user) { openSign(); return; }
+  document.getElementById("doubtComposeDialog").showModal();
+  ft.focus();
+});
+document.getElementById("closeDoubtCompose").addEventListener("click", function () { document.getElementById("doubtComposeDialog").close(); });
+document.getElementById("doubtComposeDialog").addEventListener("click", function (event) { if (event.target === this) this.close(); });
 ft.addEventListener("input", function () {
   fc.textContent = 200 - ft.value.length;
 });
@@ -3124,6 +3138,7 @@ document.getElementById("fPost").addEventListener("click", async function () {
   ft.value = "";
   fc.textContent = 200;
   fSub = "All";
+  document.getElementById("doubtComposeDialog").close();
   drawFeed();
 });
 var curRoute = "home";

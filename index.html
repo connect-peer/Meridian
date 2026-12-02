@@ -1140,6 +1140,17 @@ dialog.session-chat-dialog[open]{position:fixed;inset:0;width:100vw;height:100vh
 .session-chat-session-meta{display:flex;align-items:center;justify-content:flex-end;gap:12px}.session-chat-session-meta>b{font-variant-numeric:tabular-nums;white-space:nowrap}.session-chat-cancel{border-color:color-mix(in srgb,#f06b73 60%,var(--line));color:#f06b73}.session-chat-cancel:hover{background:color-mix(in srgb,#f06b73 12%,var(--surface))}
 .session-chat-messages{flex:1;min-height:0;max-height:none}
 .session-chat-form{flex:0 0 auto}
+.social-feed-controls{display:flex;align-items:center;gap:10px}
+.compose-trigger{width:48px;height:48px;min-height:48px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#0b0b0c;font:500 32px/1 Inter,system-ui,sans-serif;box-shadow:0 5px 18px #0003}
+.compose-trigger:hover{background:var(--gold);color:#0b0b0c;transform:translateY(-1px)}
+.composer-dialog{width:min(640px,calc(100% - 28px));max-width:640px;max-height:calc(100dvh - 28px);overflow:auto;padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink)}
+dialog.composer-dialog{width:min(640px,calc(100% - 28px));max-width:640px;max-height:calc(100dvh - 28px);padding:clamp(16px,3vw,24px);border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink)}
+.composer-dialog::backdrop{background:rgba(4,5,9,.78);backdrop-filter:blur(3px)}
+.composer-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.composer-dialog-head h2{margin:0;font:600 22px 'Space Grotesk',sans-serif}
+.doubt-page-title{align-items:center}
+.doubt-page-title h2{margin:0 0 6px;font:600 clamp(30px,4vw,42px) 'Space Grotesk',sans-serif}
+.doubt-page-title p{max-width:72ch;margin:0}
 @media(max-width:600px){.session-chat-session-bar{align-items:flex-start;flex-direction:column;gap:10px;padding:12px}.session-chat-session-meta{width:100%;justify-content:space-between}.session-chat-form{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}.session-chat-head{padding:12px}.session-chat-state{margin:8px 12px 0}}
 @media(max-width:1100px){.social-home{grid-template-columns:minmax(0,1fr);max-width:760px}.social-sidebar{display:none}}
 @media(max-width:760px){.app-layout{display:block}.app-rail{position:sticky;top:68px;z-index:4;width:100%;height:auto;flex-direction:row;overflow-x:auto;white-space:nowrap;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:thin}.app-rail-link{flex:0 0 auto;min-height:42px;padding:9px 12px}.app-rail-note{display:none}footer{margin-left:0}.social-home{display:block;padding:14px 12px 24px}.social-feed-title h1{font-size:27px}.social-composer,.social-post{padding:14px}.schedule-layout,.schedule-manage-grid{grid-template-columns:1fr}}
@@ -2570,12 +2581,15 @@ dialog.session-chat-dialog[open] {
       <main id="top">
       <section class="social-home" data-v="feed">
         <div class="social-timeline">
-          <div class="social-feed-title"><div><span class="community-kicker">MERIDIAN</span><h1>Your learning feed</h1></div><button class="btn ghost" id="refreshSocialFeed" type="button">Refresh</button></div>
-          <section class="social-composer" aria-label="Create a post">
-            <div class="social-composer-top"><div class="social-avatar" id="socialComposerAvatar">M</div><textarea id="socialPostText" maxlength="5000" rows="3" placeholder="Share a learning moment, a useful idea, or an update…" aria-label="Write a post"></textarea></div>
-            <div class="social-composer-bottom"><div class="social-compose-tools"><label class="social-media-pick">▧ Photo / video<input id="socialPostMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label><span id="socialMediaName" class="muted">Up to 50 MB</span></div><button class="btn" id="publishSocialPost" type="button">Post</button></div>
-            <div id="socialPostPreview" class="social-preview" hidden></div><div id="socialPostMessage" class="social-message" role="status"></div>
-          </section>
+          <div class="social-feed-title"><div><span class="community-kicker">MERIDIAN</span><h1>Your learning feed</h1></div><div class="social-feed-controls"><button class="compose-trigger" id="openSocialCompose" type="button" aria-label="Create a post" title="Create a post">+</button><button class="btn ghost" id="refreshSocialFeed" type="button">Refresh</button></div></div>
+          <dialog id="socialComposeDialog" class="composer-dialog" aria-labelledby="socialComposeTitle">
+            <div class="composer-dialog-head"><h2 id="socialComposeTitle">Create a post</h2><button class="session-chat-close" id="closeSocialCompose" type="button" aria-label="Close">×</button></div>
+            <section class="social-composer" aria-label="Create a post">
+              <div class="social-composer-top"><div class="social-avatar" id="socialComposerAvatar">M</div><textarea id="socialPostText" maxlength="5000" rows="3" placeholder="Share a learning moment, a useful idea, or an update…" aria-label="Write a post"></textarea></div>
+              <div class="social-composer-bottom"><div class="social-compose-tools"><label class="social-media-pick">▧ Photo / video<input id="socialPostMedia" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label><span id="socialMediaName" class="muted">Up to 50 MB</span></div><button class="btn" id="publishSocialPost" type="button">Post</button></div>
+              <div id="socialPostPreview" class="social-preview" hidden></div><div id="socialPostMessage" class="social-message" role="status"></div>
+            </section>
+          </dialog>
           <div class="social-feed-tabs"><span>Recent posts</span><span class="muted">From your learning community</span></div>
           <div id="socialPostList" class="social-post-list" aria-live="polite"><div class="community-empty">Sign in to load your learning feed.</div></div>
         </div>
@@ -2638,27 +2652,9 @@ dialog.session-chat-dialog[open] {
       <div id="verificationAdminBody" hidden aria-hidden="true"></div>
       <section id="feed" data-v="doubts">
         <div class="wrap">
-          <h2>Doubts</h2>
-          <p>
-            Ask a question, upvote the useful ones, and answer what you know. Relevant, recent, and unanswered questions are mixed into one scroll.
-          </p>
+          <div class="social-feed-title doubt-page-title"><div><h2>Doubts</h2><p>Ask a question, upvote the useful ones, and answer what you know.</p></div><button class="compose-trigger" id="openDoubtCompose" type="button" aria-label="Ask a doubt" title="Ask a doubt">+</button></div>
           <div class="doubts-layout">
           <div class="feedbox">
-            <div class="composer">
-              <textarea
-                id="fText"
-                maxlength="200"
-                rows="3"
-                placeholder="What is your doubt?"
-                aria-label="Your doubt"
-              ></textarea>
-              <div class="crow">
-                <select id="fSub" aria-label="Subject"></select
-                ><span class="cnt" id="fCount">200</span
-                ><button class="btn" id="fPost">Post doubt</button>
-              </div>
-              <div class="err" id="ferr" role="alert"></div>
-            </div>
             <div class="chips" id="fchips"></div>
             <p class="small muted" id="doubtVoteNotice" role="status"></p>
             <div id="flist"></div>
@@ -2669,6 +2665,14 @@ dialog.session-chat-dialog[open] {
           </aside>
           </div>
         </div>
+        <dialog id="doubtComposeDialog" class="composer-dialog" aria-labelledby="doubtComposeTitle">
+          <div class="composer-dialog-head"><h2 id="doubtComposeTitle">Ask a doubt</h2><button class="session-chat-close" id="closeDoubtCompose" type="button" aria-label="Close">×</button></div>
+          <div class="composer">
+            <textarea id="fText" maxlength="200" rows="3" placeholder="What is your doubt?" aria-label="Your doubt"></textarea>
+            <div class="crow"><select id="fSub" aria-label="Subject"></select><span class="cnt" id="fCount">200</span><button class="btn" id="fPost">Post doubt</button></div>
+            <div class="err" id="ferr" role="alert"></div>
+          </div>
+        </dialog>
       </section>
 
       <section id="how" data-v="how" hidden>
