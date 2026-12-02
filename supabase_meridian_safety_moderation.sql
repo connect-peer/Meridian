@@ -482,7 +482,13 @@ declare actor uuid := auth.uid();
   min_price numeric(8,2); max_price numeric(8,2);
 begin
   -- The scheduled expiry job runs as service_role/postgres without an end-user JWT.
-  if actor is null and current_user in ('service_role','postgres') then
+  if actor is null and (
+       current_user in ('service_role','postgres')
+       or coalesce(
+         nullif(current_setting('request.jwt.claim.role', true), ''),
+         nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+       ) = 'service_role'
+     ) then
     if tg_op <> 'UPDATE' or
        (new.learner_id,new.mentor_id,new.starts_at,new.ends_at,new.session_type_id,new.learner_note,new.timezone,new.price_inr)
          is distinct from (old.learner_id,old.mentor_id,old.starts_at,old.ends_at,old.session_type_id,old.learner_note,old.timezone,old.price_inr) then
