@@ -64,17 +64,15 @@ function esc(s) {
   });
 }
 function meridianHasPrivateContact(value) {
-  var text = String(value || "").toLowerCase()
-    .replace(/\s+at\s+/g, "@")
-    .replace(/\s+dot\s+/g, ".")
-    .replace(/\b(zero|oh)\b/g, "0").replace(/\bone\b/g, "1")
-    .replace(/\b(two|to|too)\b/g, "2").replace(/\b(three)\b/g, "3")
-    .replace(/\b(four|for)\b/g, "4").replace(/\bfive\b/g, "5")
-    .replace(/\bsix\b/g, "6").replace(/\bseven\b/g, "7")
-    .replace(/\beight\b/g, "8").replace(/\bnine\b/g, "9");
-  return /[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\s*\.\s*[a-z]{2,}/i.test(text)
-    || /(?:https?:\/\/|www\.|instagram|telegram|snapchat|discord|whatsapp|facebook|t\.me|@[a-z0-9_]{2,})/i.test(text)
-    || /(?:\+?\d[\s().-]*){10,13}/.test(text.replace(/\D/g, ""));
+  var text = String(value || "").toLowerCase();
+  var contactText = text.replace(/\s+at\s+/g, "@").replace(/\s+dot\s+/g, ".");
+  var numericPhones = contactText.match(/(?:^|[^\d])(\+?\d(?:[\s().-]*\d){9,12})(?!\d)/g) || [];
+  var hasNumericPhone = numericPhones.some(function (candidate) { var digits = candidate.replace(/\D/g, "").length; return digits >= 10 && digits <= 13; });
+  var spokenDigits = /\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s,.-]+\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)\b){9,12}\b/i.test(text);
+  return /[a-z0-9._%+-]+\s*@\s*[a-z0-9.-]+\s*\.\s*[a-z]{2,}/i.test(contactText)
+    || /(?:https?:\/\/|www\.|instagram|telegram|snapchat|discord|whatsapp|facebook|t\.me|@[a-z0-9_]{2,})/i.test(contactText)
+    || hasNumericPhone
+    || spokenDigits;
 }
 function meridianContactWarning(value) {
   if (!meridianHasPrivateContact(value)) return false;
