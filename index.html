@@ -1673,7 +1673,7 @@ dialog::backdrop, .session-chat-dialog::backdrop, .session-booking-dialog::backd
   .tabbar [data-nav="sessions"] { order: 3; }
   .tabbar [data-nav="doubts"] { order: 4; }
   .tabbar [data-nav="me"] { order: 5; }
-  .tabbar [data-nav="pricing"], .tabbar [data-nav="settings"], .tabbar [data-nav="verification"], .tabbar [data-nav="dashboard"] { display: none !important; }
+  .tabbar [data-nav="pricing"], .tabbar [data-nav="settings"], .tabbar [data-nav="dashboard"] { display: none !important; }
   .hero, .social-home, [data-v] > .wrap { width: min(100% - 28px, 1440px); }
   .social-home { padding-top: 20px; }
   footer { padding-bottom: 8px; }
@@ -2246,7 +2246,7 @@ header nav > a.h:focus-visible, .tabbar a:focus-visible,
   }
   .tabbar a { flex: 1 1 20%; font-size: 16px; }
   .tabbar [data-nav="pricing"], .tabbar [data-nav="settings"],
-  .tabbar [data-nav="verification"], .tabbar [data-nav="dashboard"] { display: none !important; }
+  .tabbar [data-nav="dashboard"] { display: none !important; }
 }
 
 /* Meridian directory filters: clearer groups and roomier, readable chips. */
@@ -2260,15 +2260,6 @@ header nav > a.h:focus-visible, .tabbar a:focus-visible,
 .chip-group-all .chip[aria-pressed="true"] { background: #FFE94A; color: var(--on-accent); }
 
 /* A distinct staff workspace for review work. */
-.safety-reviewer-portal-page { padding-top: 28px; }
-.safety-reviewer-portal-page > h1 { margin: 4px 0 10px; font-size: clamp(32px, 4vw, 48px); }
-.safety-reviewer-portal-page > p { max-width: 70ch; }
-.safety-portal-shortcuts, .safety-review-jumps { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
-.safety-review-jumps { padding: 14px 0; border-top: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); }
-.safety-reviewer-portal-page #verificationAdminBody > section { scroll-margin-top: 100px; }
-.safety-reviewer-portal-page #verificationAdminBody > section > h2 { margin-top: 0; }
-body.safety-reviewer-portal header nav > [data-nav="sessions"],
-body.safety-reviewer-portal .tabbar [data-nav="sessions"] { display: none !important; }
 .account-delete-dialog { width: min(560px, calc(100vw - 28px)); max-width: 560px; padding: 24px; border: 1.5px solid var(--skill); border-radius: 0; background: #050505; color: var(--ink); }
 .account-delete-dialog::backdrop { background: rgba(0,0,0,.84); backdrop-filter: none; }
 .account-delete-dialog h2 { margin: 8px 0; font: 700 clamp(24px, 4vw, 34px)/1.1 "Space Grotesk", sans-serif; }
@@ -2544,7 +2535,6 @@ dialog.session-chat-dialog[open] {
           ><a class="h" data-nav="home" data-workspace-nav="learner" href="#home">Find</a
           ><a class="h tutor-only" data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden>Dashboard</a
           ><a class="h" data-nav="sessions" href="#sessions">Calls</a
-          ><a class="h admin-only" data-nav="verification" href="#verification" hidden>Safety review</a
           ><a class="h" data-nav="doubts" href="#doubts">Doubts</a
           ><a class="h" data-nav="me" href="#me">Me</a
           ><a class="h" data-nav="pricing" href="#pricing">Pricing</a
@@ -2557,7 +2547,6 @@ dialog.session-chat-dialog[open] {
             <a role="menuitem" data-nav="pricing" href="#pricing">Pricing</a>
             <a role="menuitem" class="tutor-only" data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden>Dashboard</a>
             <button role="menuitem" class="account-menu-switch" data-workspace-switch type="button" hidden>Switch to Mentor</button>
-            <a role="menuitem" class="admin-only" data-nav="verification" href="#verification" hidden>Safety review</a>
             <span class="account-menu-separator" role="separator"></span>
             <button class="account-menu-signout" id="gsign" type="button">Sign up / Sign in</button>
           </div>
@@ -2573,7 +2562,6 @@ dialog.session-chat-dialog[open] {
         <a href="#dashboard" class="app-rail-link tutor-only" data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" hidden><span class="app-rail-icon" aria-hidden="true">▦</span>Dashboard</a>
         <a href="#sessions" class="app-rail-link" data-nav="sessions"><span class="app-rail-icon" aria-hidden="true">◷</span>Bearings calls</a>
         <a href="#feed" class="app-rail-link" data-nav="feed"><span class="app-rail-icon" aria-hidden="true">⌂</span>Feed</a>
-        <a href="#verification" class="app-rail-link admin-only" data-nav="verification" hidden><span class="app-rail-icon" aria-hidden="true">✓</span>Safety review</a>
         <a href="#doubts" class="app-rail-link" data-nav="doubts"><span class="app-rail-icon" aria-hidden="true">?</span>Doubts</a>
         <a href="#me" class="app-rail-link" data-nav="me"><span class="app-rail-icon" aria-hidden="true">◉</span>My page</a>
         <a href="#pricing" class="app-rail-link" data-nav="pricing"><span class="app-rail-icon" aria-hidden="true">₹</span>Pricing</a>
@@ -2647,25 +2635,8 @@ dialog.session-chat-dialog[open] {
         </div>
       </section>
 
-      <section id="verification" data-v="verification" hidden>
-        <div class="wrap safety-reviewer-portal-page">
-          <span class="community-kicker">MERIDIAN TEAM</span>
-          <h1>Safety review</h1>
-          <p>Review reports, mentor applications, achievements, and guardian confirmations.</p>
-          <nav class="safety-portal-shortcuts" aria-label="Community pages">
-            <a class="btn ghost" href="#feed">Open feed</a>
-            <a class="btn ghost" href="#home">Find mentors</a>
-          </nav>
-          <nav class="safety-review-jumps" aria-label="Review queues">
-            <button class="btn ghost" type="button" data-review-jump="safety-mentor-verification">Mentor applications</button>
-            <button class="btn ghost" type="button" data-review-jump="safety-reports">Reports</button>
-            <button class="btn ghost" type="button" data-review-jump="safety-achievements">Achievements</button>
-            <button class="btn ghost" type="button" data-review-jump="safety-guardians">Guardians</button>
-          </nav>
-          <div id="verificationAdminBody"></div>
-        </div>
-      </section>
 
+      <div id="verificationAdminBody" hidden aria-hidden="true"></div>
       <section id="feed" data-v="doubts">
         <div class="wrap">
           <h2>Doubts</h2>
@@ -2807,7 +2778,6 @@ dialog.session-chat-dialog[open] {
       ><a data-workspace-nav="learner" data-nav="home" href="#home">Find</a
       ><a class="tutor-only" data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden>Dashboard</a
       ><a data-nav="sessions" href="#sessions">Calls</a
-      ><a class="admin-only" data-nav="verification" href="#verification" hidden>Admin</a
       ><a data-nav="doubts" href="#doubts">Doubts</a
       ><a data-nav="me" href="#me">Me</a
       ><a data-nav="pricing" href="#pricing">Pricing</a>

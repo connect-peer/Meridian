@@ -773,8 +773,8 @@ async function syncAuthUser(authUser) {
     safetySchemaAvailable: !!(safetyResult && !safetyResult.error),
   };
   applyWorkspacePreference();
-  var adminResult = await supabaseClient.from("verification_admins").select("user_id").eq("user_id", user.id).maybeSingle();
-  isVerificationAdmin = !adminResult.error && !!adminResult.data;
+  // Safety review is handled in the separate Meridian Staff portal.
+  isVerificationAdmin = false;
   paintSign();
   paintRoleUI();
   if (profileNeedsSetup(user) && !onboardingOpen) openOnboarding(false);
@@ -3223,7 +3223,7 @@ dlg.addEventListener("close", function () {
 dlg.addEventListener("cancel", function (event) {
   if (dlg.dataset.setupRequired === "true") event.preventDefault();
 });
-var routes = ["home", "feed", "profile", "doubts", "sessions", "pricing", "me", "settings", "dashboard", "verification"],
+var routes = ["home", "feed", "profile", "doubts", "sessions", "pricing", "me", "settings", "dashboard"],
   names = {
     home: "Mentors",
     feed: "Feed",
@@ -3234,7 +3234,6 @@ var routes = ["home", "feed", "profile", "doubts", "sessions", "pricing", "me", 
     me: "My page",
     settings: "Settings",
     dashboard: "Tutor dashboard",
-    verification: "Safety review",
   };
 function route() {
   var h = location.hash.replace("#", "");
@@ -3252,10 +3251,8 @@ function route() {
   if (h === "home" && canLearn(user) && canMentor(user) && activeWorkspace === "mentor") h = "dashboard";
   if (h === "dashboard" && canLearn(user) && canMentor(user) && activeWorkspace !== "mentor") h = "home";
   if (h === "dashboard" && !canMentor(user)) h = "home";
-  if (h === "verification" && (!user || !isVerificationAdmin)) h = "home";
   curRoute = h;
   document.body.classList.toggle("home-feed", h === "feed");
-  document.body.classList.toggle("safety-reviewer-portal", h === "verification" && isVerificationAdmin);
   document.querySelectorAll("[data-v]").forEach(function (el) {
     el.hidden = el.dataset.v.split(" ").indexOf(h) < 0;
   });
@@ -3268,7 +3265,6 @@ function route() {
     if (user) loadDoubtsFromSupabase();
     else drawFeed();
   }
-  if (h === "verification") drawVerificationAdmin();
   if (h === "profile") renderTutorProfilePage();
   if (h === "feed") loadSocialFeed();
   if (h === "sessions") loadPeerSessionsPage();
