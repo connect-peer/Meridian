@@ -1863,7 +1863,7 @@ function renderBookingForm() {
       if (status) {
         var bookingMentor = selectedScheduleMentor();
         var bookingError = authErrorText(result.error);
-        status.textContent = /This Senior is not cleared for bookings/i.test(bookingError)
+        status.textContent = /This Senior is not cleared for bookings|Verified guardian consent is required for the mentor before booking/i.test(bookingError)
           ? bookingError + " Booking mentor: " + (bookingMentor && bookingMentor.name || "Unknown") + " (" + scheduleSlotsContext.mentorId + ")."
           : bookingError;
       }
