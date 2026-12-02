@@ -53,11 +53,22 @@ create policy "Meridian reviewers manage safety clearance" on public.meridian_ac
 
 create or replace function public.meridian_guard_safety_fields()
 returns trigger language plpgsql set search_path = '' as $$
+declare guardian_details_changed boolean := false;
 begin
-  if tg_op = 'UPDATE' and auth.uid() = old.user_id then
-    if new.guardian_consent_verified_at is distinct from old.guardian_consent_verified_at
-       or new.mentor_cleared_for_minors is distinct from old.mentor_cleared_for_minors then
-      raise exception 'Only Meridian safety reviewers can change consent verification or minor clearance.' using errcode = '42501';
+  if tg_op = 'UPDATE' then
+    guardian_details_changed :=
+      (new.guardian_name, new.guardian_contact, new.guardian_contact_type)
+      is distinct from
+      (old.guardian_name, old.guardian_contact, old.guardian_contact_type);
+    if auth.uid() = old.user_id then
+      if new.guardian_consent_verified_at is distinct from old.guardian_consent_verified_at
+         or new.mentor_cleared_for_minors is distinct from old.mentor_cleared_for_minors then
+        raise exception 'Only Meridian safety reviewers can change consent verification or minor clearance.' using errcode = '42501';
+      end if;
+    end if;
+    if guardian_details_changed then
+      new.guardian_consent_verified_at := null;
+      new.mentor_cleared_for_minors := false;
     end if;
   end if;
   new.updated_at := now();
@@ -497,11 +508,6 @@ begin
       raise exception 'This Journey map is not currently available for bookings.' using errcode = '42501';
     end if;
     if not exists (
-      select 1 from public.meridian_account_safety
-      where user_id = new.mentor_id and guardian_consent_verified_at is not null
-        and guardian_name is not null and guardian_contact is not null
-    ) then raise exception 'Verified guardian consent is required for the mentor before booking.' using errcode = '42501'; end if;
-    if not exists (
       select 1 from public.meridian_account_safety where user_id = new.mentor_id and mentor_cleared_for_minors
     ) then raise exception 'This mentor is not yet cleared by a Meridian safety reviewer.' using errcode = '42501'; end if;
     if exists (select 1 from public.meridian_user_blocks b where
@@ -880,8 +886,7 @@ begin
       from public.profiles pl where pl.id=tp.user_id) background on true
     where tp.is_available and public.is_peer_mentor_bookable(tp.user_id)
       and exists (select 1 from public.meridian_account_safety ms
-        where ms.user_id=tp.user_id and ms.guardian_consent_verified_at is not null
-          and ms.mentor_cleared_for_minors)
+        where ms.user_id=tp.user_id and ms.mentor_cleared_for_minors)
       and tp.guidance_languages && goal.preferred_languages
       and recent.completed_at>=current_date-interval '24 months'
       and not exists(select 1 from public.meridian_user_blocks b where (b.blocker_id=actor and b.blocked_id=tp.user_id) or (b.blocker_id=tp.user_id and b.blocked_id=actor))

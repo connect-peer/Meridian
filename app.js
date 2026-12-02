@@ -1863,7 +1863,7 @@ function renderBookingForm() {
       if (status) {
         var bookingMentor = selectedScheduleMentor();
         var bookingError = authErrorText(result.error);
-        status.textContent = /This Senior is not cleared for bookings|Verified guardian consent is required for the mentor before booking/i.test(bookingError)
+        status.textContent = /This Senior is not cleared for bookings|This mentor is not yet cleared by a Meridian safety reviewer/i.test(bookingError)
           ? bookingError + " Booking mentor: " + (bookingMentor && bookingMentor.name || "Unknown") + " (" + scheduleSlotsContext.mentorId + ")."
           : bookingError;
       }
@@ -2540,7 +2540,7 @@ async function drawMeridianFinancialQueue(body) {
 async function drawMinorMentorClearanceQueue(body) {
   body.querySelectorAll(".minor-mentor-clearance-queue").forEach(function (section) { section.remove(); });
   var section = document.createElement("section"); section.className = "minor-mentor-clearance-queue safety-review-section"; section.id = "safety-minor-mentors";
-  section.innerHTML = '<h2>Clearance to guide minors</h2><p class="muted">Review verified school documents and confirm guardian consent before approving this separate safety clearance.</p>';
+  section.innerHTML = '<h2>Clearance to guide minors</h2><p class="muted">Review verified school documents and confirm guardian consent as part of this safety clearance. Approved clearance is the mentor-side requirement for matching and booking; guardian consent is not checked again at booking.</p>';
   var result = await supabaseClient.rpc("meridian_minor_mentor_clearance_queue");
   if (result.error) section.insertAdjacentHTML("beforeend", '<div class="box">This queue could not load: ' + esc(authErrorText(result.error)) + '. Apply meridian_minor_mentor_clearance.sql to enable it.</div>');
   else if (!result.data || !result.data.length) section.insertAdjacentHTML("beforeend", '<div class="box">No eligible mentors are waiting for clearance.</div>');
