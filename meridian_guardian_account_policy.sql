@@ -60,8 +60,8 @@ where safety.guardian_consent_verified_at is not null
   and safety.guardian_contact is not null
   and not public.meridian_guardian_email_allowed(safety.guardian_contact);
 
--- Keep the original DOB/self-edit protections, revoke consent when guardian
--- details change, and reject reviewer approval for a normal learner/mentor
+-- Keep guardian consent reviewer-only, revoke consent when guardian details
+-- change, and reject reviewer approval for a normal learner/mentor
 -- account email. An authorized staff/admin/reviewer account is allowed.
 create or replace function public.meridian_guard_safety_fields()
 returns trigger
@@ -78,11 +78,6 @@ begin
       is distinct from
       (old.guardian_name, old.guardian_contact, old.guardian_contact_type);
 
-    if auth.uid() = old.user_id
-       and new.date_of_birth is distinct from old.date_of_birth then
-      raise exception 'Date of birth can only be corrected by a Meridian safety reviewer.' using errcode = '42501';
-    end if;
-
     if auth.uid() = old.user_id then
       if new.mentor_cleared_for_minors is distinct from old.mentor_cleared_for_minors then
         raise exception 'Only Meridian safety reviewers can change consent verification or minor clearance.' using errcode = '42501';
@@ -98,10 +93,6 @@ begin
     if guardian_details_changed then
       new.guardian_consent_verified_at := null;
     end if;
-  end if;
-
-  if new.date_of_birth > current_date then
-    raise exception 'Date of birth cannot be in the future.' using errcode = '23514';
   end if;
 
   if new.guardian_consent_verified_at is not null
@@ -125,20 +116,19 @@ security definer
 set search_path = ''
 as $$
 declare
-  learner_birth date;
   guardian_email text;
-  guardian_type text;
 begin
-  select safety.date_of_birth, safety.guardian_contact, safety.guardian_contact_type
-    into learner_birth, guardian_email, guardian_type
+  select safety.guardian_contact into guardian_email
   from public.meridian_account_safety as safety
   where safety.user_id = new.learner_id;
-
-  if learner_birth > current_date - interval '18 years'
-     and guardian_type = 'email'
-     and guardian_email is not null
-     and not public.meridian_guardian_email_allowed(guardian_email) then
+  if guardian_email is not null and not public.meridian_guardian_email_allowed(guardian_email) then
     raise exception 'Bookings are locked because this guardian email belongs to a regular Meridian learner or mentor account. Ask Meridian staff for help.' using errcode = '42501';
+  end if;
+  select safety.guardian_contact into guardian_email
+  from public.meridian_account_safety as safety
+  where safety.user_id = new.mentor_id;
+  if guardian_email is not null and not public.meridian_guardian_email_allowed(guardian_email) then
+    raise exception 'Bookings are locked because this mentor guardian email belongs to a regular Meridian learner or mentor account. Ask Meridian staff for help.' using errcode = '42501';
   end if;
 
   return new;

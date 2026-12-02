@@ -20,13 +20,14 @@ create policy "Verification reviewers read minor mentor review audit"
   on public.meridian_minor_mentor_reviews for select to authenticated
   using (public.is_peer_connect_verification_admin());
 
-create or replace function public.meridian_minor_mentor_clearance_queue()
+drop function if exists public.meridian_minor_mentor_clearance_queue();
+create function public.meridian_minor_mentor_clearance_queue()
 returns table(
   mentor_id uuid,
   display_name text,
   grade text,
   school text,
-  mentor_is_under_18 boolean,
+  guardian_consent_verified boolean,
   last_decision text,
   last_note text,
   last_reviewed_at timestamptz
@@ -38,7 +39,7 @@ begin
   end if;
   return query
   select p.id, p.display_name::text, p.grade::text, loc.school::text,
-         safety.date_of_birth > current_date - interval '18 years',
+         safety.guardian_consent_verified_at is not null,
          previous.decision, previous.note, previous.reviewed_at
   from public.profiles p
   join public.tutor_profiles tp on tp.user_id = p.id
@@ -51,10 +52,8 @@ begin
     order by review.reviewed_at desc, review.id desc limit 1
   ) previous on true
   where p.role in ('mentor','both','tutor')
-    and safety.date_of_birth <= current_date
     and not safety.mentor_cleared_for_minors
-    and (safety.date_of_birth <= current_date - interval '18 years'
-         or safety.guardian_consent_verified_at is not null)
+    and safety.guardian_consent_verified_at is not null
     and exists (
       select 1 from public.tutor_verification_requests request
       where request.user_id = p.id and request.status = 'verified'
@@ -92,9 +91,7 @@ begin
     join public.tutor_profiles tp on tp.user_id = p.id
     join public.meridian_account_safety safety on safety.user_id = p.id
     where p.id = p_mentor_id and p.role in ('mentor','both','tutor')
-      and safety.date_of_birth <= current_date
-      and (safety.date_of_birth <= current_date - interval '18 years'
-           or safety.guardian_consent_verified_at is not null)
+      and safety.guardian_consent_verified_at is not null
       and exists (
         select 1 from public.tutor_verification_requests request
         where request.user_id = p.id and request.status = 'verified'
@@ -106,7 +103,7 @@ begin
           and exists (select 1 from public.tutor_verification_documents doc where doc.request_id = request.id and doc.document_type = 'fee_receipt')
       )
   ) then
-    raise exception 'The mentor must have a valid date of birth, verified school documents, and guardian consent if under 18.' using errcode = '42501';
+    raise exception 'The mentor must have verified guardian consent and verified school documents.' using errcode = '42501';
   end if;
   update public.meridian_account_safety
     set mentor_cleared_for_minors = (p_decision = 'approved'), updated_at = now()

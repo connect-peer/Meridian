@@ -4,7 +4,6 @@
 
 create table if not exists public.meridian_account_safety (
   user_id uuid primary key references public.profiles(id) on delete cascade,
-  date_of_birth date not null,
   guardian_name text,
   guardian_contact text,
   guardian_contact_type text check (guardian_contact_type is null or guardian_contact_type in ('email','phone')),
@@ -38,17 +37,11 @@ create policy "Meridian reviewers manage safety clearance" on public.meridian_ac
 create or replace function public.meridian_guard_safety_fields()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  if tg_op = 'UPDATE' and auth.uid() = old.user_id and new.date_of_birth is distinct from old.date_of_birth then
-    raise exception 'Date of birth can only be corrected by a Meridian safety reviewer.' using errcode = '42501';
-  end if;
   if tg_op = 'UPDATE' and auth.uid() = old.user_id then
     if new.guardian_consent_verified_at is distinct from old.guardian_consent_verified_at
        or new.mentor_cleared_for_minors is distinct from old.mentor_cleared_for_minors then
       raise exception 'Only Meridian safety reviewers can change consent verification or minor clearance.' using errcode = '42501';
     end if;
-  end if;
-  if new.date_of_birth > current_date then
-    raise exception 'Date of birth cannot be in the future.' using errcode = '23514';
   end if;
   new.updated_at := now();
   return new;
@@ -180,7 +173,7 @@ grant execute on function public.meridian_review_report(uuid,text,text,timestamp
 
 create or replace function public.meridian_require_active_account()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare actor uuid; account_state text; until_at timestamptz; birth_date date; guardian_ok boolean;
+declare actor uuid; account_state text; until_at timestamptz;
 begin
   actor := coalesce(nullif(to_jsonb(new)->>'author_id','')::uuid, nullif(to_jsonb(new)->>'sender_id','')::uuid, nullif(to_jsonb(new)->>'learner_id','')::uuid);
   if actor is null then return new; end if;
@@ -188,12 +181,11 @@ begin
   if account_state='banned' or (account_state='suspended' and (until_at is null or until_at>now())) then
     raise exception 'This Meridian account cannot post or book right now.' using errcode='42501';
   end if;
-  select date_of_birth, guardian_consent_verified_at is not null
-    into birth_date, guardian_ok from public.meridian_account_safety where user_id=actor;
-  if birth_date is null then
-    raise exception 'Finish your private age and guardian setup before using Meridian.' using errcode='42501';
-  end if;
-  if birth_date > current_date - interval '18 years' and not coalesce(guardian_ok,false) then
+  if not exists (
+    select 1 from public.meridian_account_safety safety
+    where safety.user_id=actor and safety.guardian_consent_verified_at is not null
+      and safety.guardian_name is not null and safety.guardian_contact is not null
+  ) then
     raise exception 'Verified parent or guardian consent is required before using Meridian.' using errcode='42501';
   end if;
   return new;
@@ -432,7 +424,7 @@ create unique index if not exists meridian_one_active_booking_per_learner_slot
 
 create or replace function public.meridian_validate_session_write()
 returns trigger language plpgsql set search_path = '' as $$
-declare actor uuid := auth.uid(); learner_birth date; mentor_birth date; learner_grade smallint; mentor_grade smallint;
+declare actor uuid := auth.uid();
   min_price numeric(8,2); max_price numeric(8,2);
 begin
   -- The scheduled expiry job runs as service_role/postgres without an end-user JWT.
@@ -479,31 +471,22 @@ begin
     if not exists (select 1 from public.profiles p where p.id = actor and p.role in ('learner','both')) then
       raise exception 'Choose Learner or Both before booking.' using errcode = '42501';
     end if;
-    select grade into learner_grade from public.profiles where id = actor;
-    select grade into mentor_grade from public.profiles where id = new.mentor_id;
-    if learner_grade is null or mentor_grade not between learner_grade + 1 and learner_grade + 3 then
-      raise exception 'Choose a Senior one to three classes ahead of you.' using errcode = '42501';
-    end if;
-    select date_of_birth into learner_birth from public.meridian_account_safety where user_id = actor;
-    if learner_birth is null then
-      raise exception 'Complete the private date-of-birth check before booking.' using errcode = '42501';
-    end if;
-    if learner_birth > current_date - interval '18 years' and not exists (
-      select 1 from public.meridian_account_safety where user_id = actor and guardian_consent_verified_at is not null
+    if not exists (
+      select 1 from public.meridian_account_safety
+      where user_id = actor and guardian_consent_verified_at is not null
+        and guardian_name is not null and guardian_contact is not null
     ) then raise exception 'Verified guardian consent is required before booking.' using errcode = '42501'; end if;
     if not public.is_peer_mentor_bookable(new.mentor_id) then
       raise exception 'This Journey map is not currently available for bookings.' using errcode = '42501';
     end if;
-    select date_of_birth into mentor_birth from public.meridian_account_safety where user_id = new.mentor_id;
-    if mentor_birth is null then
-      raise exception 'A date of birth is required for mentor bookings.' using errcode = '42501';
-    end if;
-    if mentor_birth > current_date - interval '18 years' and not exists (
-      select 1 from public.meridian_account_safety where user_id = new.mentor_id and guardian_consent_verified_at is not null
-    ) then raise exception 'Verified guardian consent is required for mentors under 18.' using errcode = '42501'; end if;
-    if learner_birth > current_date - interval '18 years' and not exists (
+    if not exists (
+      select 1 from public.meridian_account_safety
+      where user_id = new.mentor_id and guardian_consent_verified_at is not null
+        and guardian_name is not null and guardian_contact is not null
+    ) then raise exception 'Verified guardian consent is required for the mentor before booking.' using errcode = '42501'; end if;
+    if not exists (
       select 1 from public.meridian_account_safety where user_id = new.mentor_id and mentor_cleared_for_minors
-    ) then raise exception 'This Senior is not yet cleared to meet younger learners.' using errcode = '42501'; end if;
+    ) then raise exception 'This mentor is not yet cleared by a Meridian safety reviewer.' using errcode = '42501'; end if;
     if exists (select 1 from public.meridian_user_blocks b where
       (b.blocker_id = actor and b.blocked_id = new.mentor_id) or (b.blocker_id = new.mentor_id and b.blocked_id = actor)
     ) then raise exception 'This booking is not available.' using errcode = '42501'; end if;
@@ -663,7 +646,7 @@ exception when insufficient_privilege or undefined_function then
   raise notice 'pg_cron is unavailable; schedule meridian_decline_expired_requests() with a Supabase scheduled function.';
 end $$;
 
-comment on table public.meridian_account_safety is 'Private age and guardian-consent status. Keep access limited; use a verified server workflow to set consent timestamps.';
+comment on table public.meridian_account_safety is 'Private guardian-consent and reviewer-clearance status. Keep access limited; use a verified server workflow to set consent timestamps.';
 comment on table public.meridian_user_blocks is 'One-direction block records; either direction prevents Meridian contact and bookings.';
 comment on function public.meridian_contains_contact_info(text) is 'Server-side guard for phone, email, URL, and social contact information in community content.';
 
@@ -843,12 +826,11 @@ grant execute on function public.meridian_log_match_event(uuid,text) to authenti
 create or replace function public.meridian_match_candidates(p_weights jsonb default '{}'::jsonb)
 returns table(mentor_id uuid,score integer,why_matched text,rating numeric,review_count bigint)
 language plpgsql security definer set search_path = '' as $$
-declare actor uuid:=auth.uid(); learner_grade smallint; learner_birth date; learner_city text; learner_state text; learner_tier text;
+declare actor uuid:=auth.uid(); learner_grade smallint; learner_city text; learner_state text; learner_tier text;
   goal public.learner_guidance_profiles%rowtype; w_stage integer;w_goal integer;w_subject integer;w_background integer;w_availability integer;w_reputation integer;
 begin
   if actor is null then raise exception 'Sign in to get Meridian matches.' using errcode='42501'; end if;
   select grade,city,state into learner_grade,learner_city,learner_state from public.profiles where id=actor;
-  select date_of_birth into learner_birth from public.meridian_account_safety where user_id=actor;
   select * into goal from public.learner_guidance_profiles where user_id=actor;
   if goal.user_id is null then return; end if;
   select city_tier into learner_tier from public.learner_guidance_profiles where user_id=actor;
@@ -857,14 +839,11 @@ begin
   return query
   with candidates as (
     select tp.user_id,pr.grade,tp.subjects,tp.guidance_strengths,tp.guidance_goals,tp.guidance_exams,tp.board,tp.city_tier,tp.study_style,
-      born.mentor_birth as birthday,
       recent.completed_at,coalesce(slots.open_slots,0)::integer as open_slots,
       coalesce(rating.rating,0) as rating_value,coalesce(rating.review_count,0) as review_total,
       coalesce(background.city_match,false) as city_match,coalesce(background.state_match,false) as state_match,
       coalesce(background.board_match,false) as board_match,coalesce(background.style_match,false) as style_match
     from public.tutor_profiles tp join public.profiles pr on pr.id=tp.user_id
-    left join public.meridian_account_safety sa on sa.user_id=tp.user_id
-    cross join lateral (select sa.date_of_birth as mentor_birth) born
     left join lateral (
       select max(j.completed_at) completed_at from public.meridian_mentor_journey j
       where j.user_id=tp.user_id and lower(j.stage) like ('class '||learner_grade||'%')
@@ -883,13 +862,9 @@ begin
       lower(coalesce(tp.study_style,''))=lower(coalesce(goal.study_style,'')) as style_match
       from public.profiles pl where pl.id=tp.user_id) background on true
     where tp.is_available and public.is_peer_mentor_bookable(tp.user_id)
-      and pr.grade between learner_grade+1 and learner_grade+3
-      and born.mentor_birth is not null
-      and (born.mentor_birth<=current_date-interval '18 years' or exists(
-        select 1 from public.meridian_account_safety ms where ms.user_id=tp.user_id and ms.guardian_consent_verified_at is not null))
-      and learner_birth is not null
-      and (learner_birth<=current_date-interval '18 years' or exists(
-        select 1 from public.meridian_account_safety ms where ms.user_id=tp.user_id and ms.mentor_cleared_for_minors))
+      and exists (select 1 from public.meridian_account_safety ms
+        where ms.user_id=tp.user_id and ms.guardian_consent_verified_at is not null
+          and ms.mentor_cleared_for_minors)
       and tp.guidance_languages && goal.preferred_languages
       and recent.completed_at>=current_date-interval '24 months'
       and not exists(select 1 from public.meridian_user_blocks b where (b.blocker_id=actor and b.blocked_id=tp.user_id) or (b.blocker_id=tp.user_id and b.blocked_id=actor))
