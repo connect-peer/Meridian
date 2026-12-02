@@ -787,6 +787,17 @@ async function syncAuthUser(authUser) {
 function authErrorText(error) {
   return error && error.message ? error.message : "Something went wrong. Please try again.";
 }
+async function functionResultErrorText(result) {
+  if (result && result.data && result.data.error) return result.data.error;
+  var response = result && result.error && result.error.context;
+  if (response && typeof response.clone === "function") {
+    try {
+      var body = await response.clone().json();
+      if (body && body.error) return body.error;
+    } catch (_responseParseError) {}
+  }
+  return authErrorText(result && result.error);
+}
 function missingProfileLocation(location) {
   return !location || [location.school, location.city, location.state, location.country].some(function (value) {
     return !value || String(value).trim() === "" || String(value).toLowerCase() === "not set";
@@ -1943,9 +1954,13 @@ async function loadSessionSlots() {
 function peerSessionRowMarkup(row) {
   var learner = relationRow(row.learner), mentor = relationRow(row.mentor);
   var isMentor = row.mentor_id === user.id, actions = "", chatControl = "", videoControl = "", now = Date.now();
-  if (isMentor && row.status === "pending") actions = '<button class="btn" data-session-action="confirmed" data-session-id="' + esc(row.id) + '">Confirm</button><button class="btn ghost" data-session-action="declined" data-session-id="' + esc(row.id) + '">Decline</button>';
-  if (isMentor && row.status === "confirmed") actions = '<button class="btn" data-session-action="completed" data-session-id="' + esc(row.id) + '">Mark completed</button><button class="btn ghost" data-session-action="no_show" data-session-id="' + esc(row.id) + '">Mark no-show</button>';
   var starts = new Date(row.starts_at).getTime(), ends = new Date(row.ends_at).getTime();
+  if (isMentor && row.status === "pending") actions = '<button class="btn" data-session-action="confirmed" data-session-id="' + esc(row.id) + '">Confirm</button><button class="btn ghost" data-session-action="declined" data-session-id="' + esc(row.id) + '">Decline</button>';
+  if (isMentor && row.status === "confirmed") {
+    var closeAttrs = now < ends ? ' disabled data-session-unlock-at="' + ends + '" title="Available after the booked session ends"' : "";
+    actions = '<button class="btn" data-session-action="completed" data-session-id="' + esc(row.id) + '"' + closeAttrs + '>Mark completed</button><button class="btn ghost" data-session-action="no_show" data-session-id="' + esc(row.id) + '"' + closeAttrs + '>Mark no-show</button>' +
+      (now < ends ? '<span class="session-action-note" data-session-action-note>Available after ' + esc(sessionClock(row.ends_at, row.timezone)) + '</span>' : "");
+  }
   if (row.status === "confirmed" && (row.payment_status === "captured" || Number(row.price_inr) === 0) && now >= starts - 5 * 60 * 1000 && now < ends) videoControl = '<button class="btn" data-video-session="' + esc(row.id) + '" data-video-peer="' + esc(isMentor ? row.learner_id : row.mentor_id) + '">Join video</button>';
   if (row.status === "confirmed") {
     if (now >= ends) chatControl = '<button class="btn ghost" data-session-chat="' + esc(row.id) + '">View chat history</button>';
@@ -2037,6 +2052,23 @@ async function loadPeerSessionList() {
     return row.status === "pending" && new Date(row.starts_at).getTime() >= now;
   });
   root.innerHTML = '<h3>Upcoming</h3>' + (upcoming.length ? upcoming.map(peerSessionRowMarkup).join("") : '<p class="muted">No upcoming sessions.</p>');
+  root.querySelectorAll("[data-session-unlock-at]").forEach(function (button) {
+    var delay = Number(button.dataset.sessionUnlockAt) - Date.now();
+    var unlock = function () {
+      if (!button.isConnected) return;
+      var actionGroup = button.closest(".session-actions");
+      if (!actionGroup) return;
+      actionGroup.querySelectorAll("[data-session-unlock-at]").forEach(function (action) {
+        action.disabled = false;
+        action.removeAttribute("data-session-unlock-at");
+        action.removeAttribute("title");
+      });
+      var note = actionGroup.querySelector("[data-session-action-note]");
+      if (note) note.remove();
+    };
+    if (delay <= 0) unlock();
+    else window.setTimeout(unlock, delay + 2000);
+  });
 }
 async function loadPeerSessionHistory() {
   var root = document.getElementById("sessionHistory");
@@ -2118,7 +2150,7 @@ document.getElementById("sessionList").addEventListener("click", async function(
   if(action === "declined") { declineReason=askMeridianDeclineReason(); if(declineReason===null)return; if(!declineReason){window.alert("Choose 1, 2, 3, or 4.");return;} }
   button.disabled=true;
   var result=await supabaseClient.functions.invoke("meridian-session-action",{body:{sessionId:button.dataset.sessionId,action:action,declineReason:declineReason}});
-  if(result.error || result.data && result.data.error)window.alert(authErrorText(result.error || {message:result.data.error})); await loadPeerSessionList();
+  if(result.error || result.data && result.data.error)window.alert(await functionResultErrorText(result)); await loadPeerSessionList();
 });
 document.getElementById("settings").addEventListener("click", function (event) {
   if (event.target.closest("[data-delete-account]")) {
@@ -2424,7 +2456,7 @@ document.getElementById("tutorDashboardBody").addEventListener("click", async fu
     if (action === "declined") { declineReason = askMeridianDeclineReason(); if (declineReason === null) return; if (!declineReason) { window.alert("Choose 1, 2, 3, or 4."); return; } }
     sessionAction.disabled = true;
     var result = await supabaseClient.functions.invoke("meridian-session-action", { body: { sessionId: sessionAction.dataset.sessionId, action: action, declineReason: declineReason } });
-    if (result.error || result.data && result.data.error) window.alert(authErrorText(result.error || {message:result.data.error}));
+    if (result.error || result.data && result.data.error) window.alert(await functionResultErrorText(result));
     await drawTutorDashboard();
   }
 });
