@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.7.0](https://github.com/connect-peer/Meridian/compare/v2.6.0...v2.7.0) (2026-12-02)
+
+
+### Features
+
+* added delete account button ([aadb37b](https://github.com/connect-peer/Meridian/commit/aadb37b19226e6ed6421a2a5a529993f2e215011))
+* free sessions ([e5adeeb](https://github.com/connect-peer/Meridian/commit/e5adeebf3214b43326184ee533103d328dcdd0a6))
+* time till 12 ([28a6f3e](https://github.com/connect-peer/Meridian/commit/28a6f3e0f4ba0ded1b15544a9b164e39ba1d05fe))
+
+
+### Bug Fixes
+
+* added logo ([c955d30](https://github.com/connect-peer/Meridian/commit/c955d304ad3274d197cd648e63eabf002de603b2))
+* age limit ([b08e595](https://github.com/connect-peer/Meridian/commit/b08e5959fc8b01ef1c9ae9a0305de79acde631e5))
+* booking ([e70dd7f](https://github.com/connect-peer/Meridian/commit/e70dd7fe93b5767c48397b0e73efed7020ef580c))
+* delete button ([504e813](https://github.com/connect-peer/Meridian/commit/504e813d3ad4a996628a41a5b3016a698a16b68d))
+* dob ([685af69](https://github.com/connect-peer/Meridian/commit/685af697dea54076b8c4c193b6f9b77344717b30))
+* removed dob bugs ([e91d3c9](https://github.com/connect-peer/Meridian/commit/e91d3c955d89962a6002939d2b26968ee8af09a3))
+* ui ([0e15197](https://github.com/connect-peer/Meridian/commit/0e15197a2d8578fdc8311e6ccbb3f68390564e6e))
+* ui ([81f069d](https://github.com/connect-peer/Meridian/commit/81f069d12908f7045a323cecbcf4078158bcce97))
+* ui ([d48aba4](https://github.com/connect-peer/Meridian/commit/d48aba4bea8425f22773e32f15b92e4fd43223f7))
+* ui ([f8bcacc](https://github.com/connect-peer/Meridian/commit/f8bcaccc0d902a7b2f2811165a5ff4f953a37d6f))
+* ui ([25f76b0](https://github.com/connect-peer/Meridian/commit/25f76b092fc7dead47e9a4ced16410867277fe85))
+* verify ([7cd27af](https://github.com/connect-peer/Meridian/commit/7cd27af536d1644344d806a9cc7b59daa85791ff))
+
 ## [2.6.0](https://github.com/connect-peer/Meridian/compare/v2.5.0...v2.6.0) (2026-11-28)
 
 
