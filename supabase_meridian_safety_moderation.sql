@@ -450,6 +450,28 @@ create unique index if not exists meridian_one_active_booking_per_mentor_slot
 create unique index if not exists meridian_one_active_booking_per_learner_slot
   on public.peer_sessions (learner_id, starts_at) where status in ('pending','confirmed');
 
+create or replace function public.is_peer_mentor_bookable(p_mentor_id uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.tutor_verification_requests v
+    join public.profiles p on p.id = v.user_id
+    join public.tutor_profiles tp on tp.user_id = p.id
+    join public.meridian_account_safety safety on safety.user_id = p.id
+    where v.user_id = p_mentor_id
+      and v.status = 'verified'
+      and v.id = (select latest.id from public.tutor_verification_requests latest
+        where latest.user_id = p_mentor_id order by latest.submitted_at desc, latest.id desc limit 1)
+      and p.role in ('mentor', 'both')
+      and tp.is_available
+      and safety.guardian_consent_verified_at is not null
+      and safety.guardian_name is not null
+      and safety.guardian_contact is not null
+  );
+$$;
+revoke all on function public.is_peer_mentor_bookable(uuid) from public, anon;
+grant execute on function public.is_peer_mentor_bookable(uuid) to authenticated;
+
 create or replace function public.meridian_validate_session_write()
 returns trigger language plpgsql set search_path = '' as $$
 declare actor uuid := auth.uid();
@@ -507,9 +529,6 @@ begin
     if not public.is_peer_mentor_bookable(new.mentor_id) then
       raise exception 'This Journey map is not currently available for bookings.' using errcode = '42501';
     end if;
-    if not exists (
-      select 1 from public.meridian_account_safety where user_id = new.mentor_id and mentor_cleared_for_minors
-    ) then raise exception 'This mentor is not yet cleared by a Meridian safety reviewer.' using errcode = '42501'; end if;
     if exists (select 1 from public.meridian_user_blocks b where
       (b.blocker_id = actor and b.blocked_id = new.mentor_id) or (b.blocker_id = new.mentor_id and b.blocked_id = actor)
     ) then raise exception 'This booking is not available.' using errcode = '42501'; end if;
@@ -885,8 +904,6 @@ begin
       lower(coalesce(tp.study_style,''))=lower(coalesce(goal.study_style,'')) as style_match
       from public.profiles pl where pl.id=tp.user_id) background on true
     where tp.is_available and public.is_peer_mentor_bookable(tp.user_id)
-      and exists (select 1 from public.meridian_account_safety ms
-        where ms.user_id=tp.user_id and ms.mentor_cleared_for_minors)
       and tp.guidance_languages && goal.preferred_languages
       and recent.completed_at>=current_date-interval '24 months'
       and not exists(select 1 from public.meridian_user_blocks b where (b.blocker_id=actor and b.blocked_id=tp.user_id) or (b.blocker_id=tp.user_id and b.blocked_id=actor))

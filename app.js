@@ -734,7 +734,7 @@ async function syncAuthUser(authUser) {
     .select("goal_decision, board, target_exam, help_subjects, preferred_languages, city_tier")
     .eq("user_id", authUser.id).maybeSingle() : null;
   var safetyResult = supabaseClient ? await supabaseClient.from("meridian_account_safety")
-    .select("guardian_name, guardian_contact, guardian_contact_type, guardian_consent_verified_at, mentor_cleared_for_minors")
+    .select("guardian_name, guardian_contact, guardian_contact_type, guardian_consent_verified_at")
     .eq("user_id", authUser.id).maybeSingle() : null;
   var privateProfileResult = supabaseClient ? await supabaseClient.from("meridian_private_profiles")
     .select("date_of_birth").eq("user_id", authUser.id).maybeSingle() : null;
@@ -1352,7 +1352,7 @@ function openOnboarding(changeRole) {
       var guardianDetailsChanged = guardianName !== (savedSafety.guardian_name || "") || guardianEmail !== (savedSafety.guardian_contact_type === "email" ? savedSafety.guardian_contact || "" : "");
       var safetySave = await supabaseClient.from("meridian_account_safety").upsert({ user_id: user.id, guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email" }, { onConflict: "user_id" });
       if (safetySave.error) { message.textContent = authErrorText(safetySave.error); saveButton.disabled = false; saveButton.textContent = "Continue"; return; }
-      user.safety = { guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email", guardian_consent_verified_at: guardianDetailsChanged ? null : savedSafety.guardian_consent_verified_at || null, mentor_cleared_for_minors: savedSafety.mentor_cleared_for_minors || false };
+      user.safety = { guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email", guardian_consent_verified_at: guardianDetailsChanged ? null : savedSafety.guardian_consent_verified_at || null };
       var privateProfileSave = await supabaseClient.from("meridian_private_profiles").upsert({ user_id: user.id, date_of_birth: dateOfBirth }, { onConflict: "user_id" });
       if (privateProfileSave.error) { message.textContent = authErrorText(privateProfileSave.error); saveButton.disabled = false; saveButton.textContent = "Continue"; return; }
       user.privateProfile = { date_of_birth: dateOfBirth };
@@ -1863,7 +1863,7 @@ function renderBookingForm() {
       if (status) {
         var bookingMentor = selectedScheduleMentor();
         var bookingError = authErrorText(result.error);
-        status.textContent = /This Senior is not cleared for bookings|This mentor is not yet cleared by a Meridian safety reviewer/i.test(bookingError)
+        status.textContent = /This Senior is not cleared for bookings/i.test(bookingError)
           ? bookingError + " Booking mentor: " + (bookingMentor && bookingMentor.name || "Unknown") + " (" + scheduleSlotsContext.mentorId + ")."
           : bookingError;
       }
@@ -2520,7 +2520,6 @@ async function drawVerificationAdmin() {
   }
   }
   await drawGuardianConsentQueue(body);
-  await drawMinorMentorClearanceQueue(body);
   await drawAchievementReviewQueue(body);
   await drawMeridianReportQueue(body);
   if (user && String(user.e || "").toLowerCase() === "connectpeer00@gmail.com") {
@@ -2536,19 +2535,6 @@ async function drawMeridianFinancialQueue(body) {
   section.innerHTML = '<h2>Session settlement ledger</h2><p class="muted">Review session price, Meridian fee, Mentor share, and payment/refund state. Settlements are manual; no transfer is sent from this page.</p><div data-ledger-content><div class="local-loading">Loading settlement ledger…</div></div>';
   body.appendChild(section);
   await loadMeridianFinancialLedger(section.querySelector("[data-ledger-content]"), true);
-}
-async function drawMinorMentorClearanceQueue(body) {
-  body.querySelectorAll(".minor-mentor-clearance-queue").forEach(function (section) { section.remove(); });
-  var section = document.createElement("section"); section.className = "minor-mentor-clearance-queue safety-review-section"; section.id = "safety-minor-mentors";
-  section.innerHTML = '<h2>Clearance to guide minors</h2><p class="muted">Review verified school documents and confirm guardian consent as part of this safety clearance. Approved clearance is the mentor-side requirement for matching and booking; guardian consent is not checked again at booking.</p>';
-  var result = await supabaseClient.rpc("meridian_minor_mentor_clearance_queue");
-  if (result.error) section.insertAdjacentHTML("beforeend", '<div class="box">This queue could not load: ' + esc(authErrorText(result.error)) + '. Apply meridian_minor_mentor_clearance.sql to enable it.</div>');
-  else if (!result.data || !result.data.length) section.insertAdjacentHTML("beforeend", '<div class="box">No eligible mentors are waiting for clearance.</div>');
-  else result.data.forEach(function (row) {
-    var prior = row.last_decision ? '<p class="muted">Previous review: ' + esc(row.last_decision) + (row.last_note ? ' · ' + esc(row.last_note) : '') + '</p>' : '';
-    section.insertAdjacentHTML("beforeend", '<article class="box"><h3>' + esc(row.display_name || "Mentor") + ' · Class ' + esc(row.grade || "—") + '</h3><p class="muted">' + esc(row.school || "School not listed") + ' · School ID and fee receipt verified · Guardian consent verified</p>' + prior + '<label>Private reviewer note (optional)<input data-minor-mentor-note="' + esc(row.mentor_id) + '" maxlength="500"></label><div class="row"><button type="button" class="btn" data-minor-mentor-decision="approved" data-mentor-id="' + esc(row.mentor_id) + '">Approve clearance</button><button type="button" class="btn ghost" data-minor-mentor-decision="rejected" data-mentor-id="' + esc(row.mentor_id) + '">Decline</button></div></article>');
-  });
-  body.appendChild(section);
 }
 async function drawGuardianConsentQueue(body) {
   body.querySelectorAll(".guardian-consent-queue").forEach(function (section) { section.remove(); });
@@ -2631,20 +2617,6 @@ document.getElementById("verificationAdminBody").addEventListener("click", async
     if (deletionStatus) deletionStatus.textContent = "Akshat’s test account and Meridian data were deleted.";
     confirmationInput.disabled = true;
     deleteAkshatButton.textContent = "Test account deleted";
-    return;
-  }
-  var minorMentorButton = event.target.closest("[data-minor-mentor-decision]");
-  if (minorMentorButton) {
-    if (!isVerificationAdmin) return;
-    var reviewNote = document.querySelector('[data-minor-mentor-note="' + minorMentorButton.dataset.mentorId + '"]');
-    minorMentorButton.disabled = true;
-    var clearance = await supabaseClient.rpc("meridian_review_minor_mentor_clearance", {
-      p_mentor_id: minorMentorButton.dataset.mentorId,
-      p_decision: minorMentorButton.dataset.minorMentorDecision,
-      p_note: reviewNote ? reviewNote.value.trim() || null : null,
-    });
-    if (clearance.error) { window.alert(authErrorText(clearance.error)); minorMentorButton.disabled = false; return; }
-    await drawVerificationAdmin();
     return;
   }
   var guardianButton = event.target.closest("[data-guardian-consent]");
