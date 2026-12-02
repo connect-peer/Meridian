@@ -1,3 +1,3 @@
 -- Retired. Do not run this legacy age-floor patch.
--- Use the dated migration under supabase/migrations to remove DOB storage and
--- age/class-distance gates while keeping verified guardian consent required.
+-- Use the dated migrations under supabase/migrations to remove age/class-distance
+-- gates and keep DOB in an owner-only profile table while requiring guardian consent.

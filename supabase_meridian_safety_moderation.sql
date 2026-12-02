@@ -16,6 +16,23 @@ create table if not exists public.meridian_account_safety (
     or (guardian_name is not null and guardian_contact is not null and guardian_contact_type is not null)
   )
 );
+create table if not exists public.meridian_private_profiles (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  date_of_birth date
+);
+alter table public.meridian_private_profiles enable row level security;
+revoke all on public.meridian_private_profiles from anon;
+grant select, insert, update on public.meridian_private_profiles to authenticated;
+drop policy if exists "Meridian users read own private profile" on public.meridian_private_profiles;
+create policy "Meridian users read own private profile" on public.meridian_private_profiles
+  for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "Meridian users create own private profile" on public.meridian_private_profiles;
+create policy "Meridian users create own private profile" on public.meridian_private_profiles
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists "Meridian users update own private profile" on public.meridian_private_profiles;
+create policy "Meridian users update own private profile" on public.meridian_private_profiles
+  for update to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 alter table public.meridian_account_safety enable row level security;
 revoke all on public.meridian_account_safety from anon;
 grant select, insert, update on public.meridian_account_safety to authenticated;
