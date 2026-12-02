@@ -1222,7 +1222,7 @@ function openOnboarding(changeRole) {
   var gradeOptions = [8, 9, 10, 11, 12].map(function (grade) { return '<option value="' + grade + '"' + (Number(user.grade) === grade ? " selected" : "") + '>Class ' + grade + '</option>'; }).join("");
   var goalOptions = learnerGoalDecisionChoices.map(function (item) { return '<option value="' + item[0] + '"' + (savedGuidance.goal_decision === item[0] ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join("");
   var boardOptions = learnerBoardChoices.map(function (item) { return '<option value="' + esc(item) + '"' + (savedGuidance.board === item ? ' selected' : '') + '>' + esc(item) + '</option>'; }).join("");
-  var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">Profile and guardian consent</h1><label for="profileDob">Date of birth <span class="muted">(optional, private)</span></label><input id="profileDob" type="date" autocomplete="bday" value="' + esc(savedPrivateProfile.date_of_birth || '') + '"><p class="profile-step-hint">Your date of birth is stored only in your private profile. It is not used for matching, bookings, or mentor clearance.</p><p class="profile-step-hint">A Meridian reviewer confirms with your parent or guardian before you can post, chat, or book. Your guardian details stay private.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" required value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="email" maxlength="254" required value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"><p class="profile-step-hint">Guardian consent must be verified for learner and mentor accounts before using these features.</p></section>' : '';
+  var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">Profile and guardian consent</h1><label for="profileDob">Date of birth <span class="muted">(optional, private)</span></label><input id="profileDob" type="date" autocomplete="bday" value="' + esc(savedPrivateProfile.date_of_birth || '') + '"><p class="profile-step-hint">Your date of birth is stored only in your private profile. It is not used for matching, bookings, or mentor clearance.</p><p class="profile-step-hint">Meridian emails your parent or guardian a secure confirmation link. They must choose whether to approve before you can post, chat, or book.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" required value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="email" maxlength="254" required value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"><p class="profile-step-hint">Guardian email confirmation applies to learner and mentor accounts. Mentor school-document review and separate mentor clearance remain safety-reviewer checks.</p></section>' : '';
   dbody.innerHTML = '<div class="profile-stepper" id="profileStepper">' +
     '<button class="profile-step-close" id="cancelProfile" type="button" aria-label="Close profile setup"' + (setupRequired ? ' hidden' : '') + '>×</button>' +
     '<div class="profile-step-main"><div class="profile-step-top"><span class="profile-step-counter" data-step-counter></span><div class="profile-step-segments" data-step-segments role="progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" data-step-progress></div></div>' +
@@ -1364,6 +1364,12 @@ function openOnboarding(changeRole) {
       var safetySave = await supabaseClient.from("meridian_account_safety").upsert({ user_id: user.id, guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email" }, { onConflict: "user_id" });
       if (safetySave.error) { message.textContent = authErrorText(safetySave.error); saveButton.disabled = false; saveButton.textContent = "Continue"; return; }
       user.safety = { guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email", guardian_consent_verified_at: guardianDetailsChanged ? null : savedSafety.guardian_consent_verified_at || null };
+      if (guardianDetailsChanged || !savedSafety.guardian_contact) {
+        var guardianEmailRequest = await supabaseClient.functions.invoke("meridian-guardian-consent", { body: { action: "request" } });
+        user.safety.guardian_consent_email_status = guardianEmailRequest.error ? "failed" : ((guardianEmailRequest.data || {}).status || "pending");
+        if (guardianEmailRequest.error) message.textContent = "Your profile was saved, but Meridian could not send the guardian email: " + await functionResultErrorText(guardianEmailRequest) + ". You can retry from Account settings.";
+        else if (user.safety.guardian_consent_email_status === "sent") message.textContent = "Your profile was saved. Meridian emailed your parent or guardian; ask them to check their inbox and confirm.";
+      }
       var privateProfileSave = await supabaseClient.from("meridian_private_profiles").upsert({ user_id: user.id, date_of_birth: dateOfBirth }, { onConflict: "user_id" });
       if (privateProfileSave.error) { message.textContent = authErrorText(privateProfileSave.error); saveButton.disabled = false; saveButton.textContent = "Continue"; return; }
       user.privateProfile = { date_of_birth: dateOfBirth };
@@ -1823,11 +1829,18 @@ function paintSessionDateStrip() {
     return '<button type="button" class="session-date' + (date === first ? ' selected' : '') + '" data-session-date="' + date + '"><span>' + label + '</span><b>' + Number(date.slice(-2)) + '</b></button>';
   }).join("");
 }
-function startMentorBooking(tutor) {
+async function startMentorBooking(tutor) {
   if (!tutor || !tutor.user_id) return;
   if (!user) { openSign(); return; }
   if (!canLearn(user)) { window.alert("Choose Learner or Both in your profile to book a mentor."); return; }
-  if (!user.safetySchemaAvailable || !user.safety || !user.safety.guardian_consent_verified_at) { window.alert("A parent or guardian must confirm consent before bookings unlock. Add their details in Account settings and ask the Meridian safety team to verify them."); return; }
+  if (user.safetySchemaAvailable && supabaseClient) {
+    var guardianStatus = await supabaseClient.rpc("meridian_guardian_consent_status");
+    if (!guardianStatus.error && guardianStatus.data && guardianStatus.data.status === "confirmed") {
+      user.safety = user.safety || {};
+      user.safety.guardian_consent_verified_at = guardianStatus.data.confirmed_at || user.safety.guardian_consent_verified_at || new Date().toISOString();
+    }
+  }
+  if (!user.safetySchemaAvailable || !user.safety || !user.safety.guardian_consent_verified_at) { window.alert("A parent or guardian must confirm consent before bookings unlock. Add their details in Account settings and ask them to approve the Meridian email."); return; }
   pendingBookingMentorId = tutor.user_id;
   scheduleMentors = [{ id: tutor.user_id, name: tutor.n || "Verified mentor", price: 0 }];
   scheduleTypes = [];
@@ -2091,7 +2104,14 @@ async function loadPeerSettingsPage() {
   if (!account) return;
   account.innerHTML = '<div class="local-loading">Loading your account settings…</div>';
   if (!user) { account.innerHTML = '<p class="muted">Sign in to manage your account settings.</p><button class="btn" type="button" data-settings-signin>Sign in</button>'; if (mentor) mentor.hidden = true; await loadPeerSessionHistory(); return; }
-  var safetyNotice = user.safetySchemaAvailable && (!user.safety || !user.safety.guardian_consent_verified_at) ? '<p class="muted">Parent or guardian confirmation is still needed before you can post, chat, or book. Your guardian details are private.</p>' : '';
+  var guardianStateResult = user.safetySchemaAvailable && supabaseClient ? await supabaseClient.rpc("meridian_guardian_consent_status") : null;
+  var guardianState = guardianStateResult && !guardianStateResult.error ? guardianStateResult.data || {} : {};
+  if (guardianState.status === "confirmed") {
+    user.safety = user.safety || {};
+    user.safety.guardian_consent_verified_at = guardianState.confirmed_at || user.safety.guardian_consent_verified_at || new Date().toISOString();
+  }
+  var guardianStateText = guardianState.status === "confirmed" ? "Parent or guardian confirmation is recorded." : guardianState.status === "pending" && guardianState.email_status === "sent" ? "Meridian emailed your parent or guardian. Ask them to check their inbox and confirm." : guardianState.status === "cancelled" ? "The request was cancelled. You can send a new confirmation email." : guardianState.status === "expired" || guardianState.status === "superseded" || guardianState.email_status === "failed" ? "The previous guardian email is no longer active. Send a new confirmation email." : "Parent or guardian confirmation is needed before you can post, chat, or book.";
+  var safetyNotice = user.safetySchemaAvailable ? '<section class="box"><b>Guardian consent</b><p class="muted" id="guardianConsentStatusText">' + esc(guardianStateText) + '</p>' + (guardianState.status === "confirmed" ? '' : '<button class="btn" type="button" data-guardian-consent-resend>Send or resend guardian email</button>') + '</section>' : '';
   account.innerHTML = '<p><b>' + esc(user.n) + '</b><br>' + esc(user.e) + '<br>' + esc(accountTypeLabel(user.role)) + ' · Class ' + esc(String(user.grade || "—")) + '</p><p class="muted">' + esc((user.location && [user.location.school,user.location.city,user.location.state,user.location.country].filter(Boolean).join(" · ")) || "Add your school and location") + '</p>' + safetyNotice + '<div class="row"><button class="btn ghost" type="button" data-settings-edit-profile>Edit account details</button><label class="btn ghost">Profile photo<input type="file" accept="image/jpeg,image/png,image/webp" data-settings-image="avatar" hidden></label><label class="btn ghost">Banner<input type="file" accept="image/jpeg,image/png,image/webp" data-settings-image="banner" hidden></label></div><section class="account-delete-zone"><h3>Delete account permanently</h3><p class="muted">Remove your Meridian account, verification files, and account data.</p><button class="btn danger" type="button" data-delete-account>Delete my account</button></section>';
   if (mentor) mentor.hidden = !canMentor(user);
   if (canMentor(user) && mentorBody) {
@@ -2572,19 +2592,7 @@ async function drawMeridianFinancialQueue(body) {
 async function drawGuardianConsentQueue(body) {
   body.querySelectorAll(".guardian-consent-queue").forEach(function (section) { section.remove(); });
   var section = document.createElement("section"); section.className = "guardian-consent-queue safety-review-section"; section.id = "safety-guardians";
-  section.innerHTML = '<h2>Guardian consent checks</h2><p class="muted">Confirm consent privately with the parent or guardian before unlocking posting, chat, and booking. Do not approve from the user’s self-reported form alone.</p>';
-  var result = await supabaseClient.from("meridian_account_safety").select("user_id,guardian_name,guardian_contact,guardian_contact_type,guardian_consent_verified_at").is("guardian_consent_verified_at", null).not("guardian_contact", "is", null).order("created_at", { ascending: true }).limit(100);
-  if (result.error) section.insertAdjacentHTML("beforeend", '<div class="box">Guardian checks could not load: ' + esc(authErrorText(result.error)) + '</div>');
-  else {
-    var candidates = result.data || [];
-    if (!candidates.length) section.insertAdjacentHTML("beforeend", '<div class="box">No guardian consent checks waiting.</div>');
-    else {
-      var ids = candidates.map(function (row) { return row.user_id; }), names = {};
-      var profiles = await supabaseClient.from("profiles").select("id,display_name,grade").in("id", ids);
-      (profiles.data || []).forEach(function (profile) { names[profile.id] = profile; });
-      candidates.forEach(function (row) { var profile = names[row.user_id] || {}; section.insertAdjacentHTML("beforeend", '<article class="box"><b>' + esc(profile.display_name || "Learner") + ' · Class ' + esc(String(profile.grade || "—")) + '</b><p class="muted">Guardian: ' + esc(row.guardian_name || "Not provided") + ' · ' + esc(row.guardian_contact || "Not provided") + '</p><button type="button" class="btn" data-guardian-consent="' + esc(row.user_id) + '">Mark verified after confirming with guardian</button></article>'); });
-    }
-  }
+  section.innerHTML = '<h2>Guardian email confirmations</h2><p class="muted">Parents or guardians now approve or cancel through a one-time email link. Meridian records that choice automatically; reviewers cannot manually approve guardian consent here. School-document verification and the separate mentor clearance remain reviewer-controlled.</p>';
   body.appendChild(section);
 }
 async function drawMeridianReportQueue(body) {
@@ -2651,22 +2659,6 @@ document.getElementById("verificationAdminBody").addEventListener("click", async
     confirmationInput.disabled = true;
     deleteAkshatButton.textContent = "Test account deleted";
     return;
-  }
-  var guardianButton = event.target.closest("[data-guardian-consent]");
-  if (guardianButton) {
-    if (!isVerificationAdmin) return;
-    var consentDialog = document.getElementById("guardianConsentConfirmDialog");
-    if (!consentDialog) return;
-    consentDialog.returnValue = "";
-    var guardianConfirmed = await new Promise(function (resolve) {
-      consentDialog.addEventListener("close", function () { resolve(consentDialog.returnValue === "confirmed"); }, { once: true });
-      consentDialog.showModal();
-    });
-    if (!guardianConfirmed) return;
-    guardianButton.disabled = true;
-    var consent = await supabaseClient.from("meridian_account_safety").update({ guardian_consent_verified_at: new Date().toISOString() }).eq("user_id", guardianButton.dataset.guardianConsent).is("guardian_consent_verified_at", null);
-    if (consent.error) { window.alert(authErrorText(consent.error)); guardianButton.disabled = false; return; }
-    await drawVerificationAdmin(); return;
   }
   var moderationButton = event.target.closest("[data-meridian-review]");
   if (moderationButton) {
@@ -3336,3 +3328,27 @@ fetch("version.json", { cache: "no-store" }).then(function (response) {
     toggle.focus();
   });
 })();
+
+document.addEventListener("click", async function (event) {
+  var resendButton = event.target.closest("[data-guardian-consent-resend]");
+  if (!resendButton || !user || !supabaseClient) return;
+  resendButton.disabled = true;
+  var status = document.getElementById("guardianConsentStatusText");
+  if (status) status.textContent = "Sending a secure confirmation link…";
+  var result = await supabaseClient.functions.invoke("meridian-guardian-consent", { body: { action: "request" } });
+  if (result.error) {
+    if (status) status.textContent = await functionResultErrorText(result);
+    resendButton.disabled = false;
+    return;
+  }
+  if ((result.data || {}).status === "confirmed") {
+    user.safety = user.safety || {};
+    user.safety.guardian_consent_verified_at = new Date().toISOString();
+    if (status) status.textContent = "Parent or guardian confirmation is already recorded.";
+    resendButton.remove();
+    return;
+  }
+  if (status) status.textContent = "Email sent from Meridian. Ask your parent or guardian to check their inbox and choose Confirm or Cancel.";
+  resendButton.textContent = "Email sent";
+  resendButton.disabled = false;
+});
