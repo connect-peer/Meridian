@@ -1957,9 +1957,12 @@ function peerSessionRowMarkup(row) {
   var starts = new Date(row.starts_at).getTime(), ends = new Date(row.ends_at).getTime();
   if (isMentor && row.status === "pending") actions = '<button class="btn" data-session-action="confirmed" data-session-id="' + esc(row.id) + '">Confirm</button><button class="btn ghost" data-session-action="declined" data-session-id="' + esc(row.id) + '">Decline</button>';
   if (isMentor && row.status === "confirmed") {
-    var closeAttrs = now < ends ? ' disabled data-session-unlock-at="' + ends + '" title="Available after the booked session ends"' : "";
-    actions = '<button class="btn" data-session-action="completed" data-session-id="' + esc(row.id) + '"' + closeAttrs + '>Mark completed</button><button class="btn ghost" data-session-action="no_show" data-session-id="' + esc(row.id) + '"' + closeAttrs + '>Mark no-show</button>' +
-      (now < ends ? '<span class="session-action-note" data-session-action-note>Available after ' + esc(sessionClock(row.ends_at, row.timezone)) + '</span>' : "");
+    var completedAttrs = now < starts ? ' disabled data-session-unlock-at="' + starts + '" title="Available after the booked session starts"' : "";
+    var noShowAttrs = now < ends ? ' disabled data-session-unlock-at="' + ends + '" title="Available after the booked session ends"' : "";
+    actions = '<button class="btn" data-session-action="completed" data-session-id="' + esc(row.id) + '"' + completedAttrs + '>Mark completed</button><button class="btn ghost" data-session-action="no_show" data-session-id="' + esc(row.id) + '"' + noShowAttrs + '>Mark no-show</button>' +
+      (now < starts
+        ? '<span class="session-action-note" data-session-action-note="completed">Mark completed unlocks at ' + esc(sessionClock(row.starts_at, row.timezone)) + ' · No-show after ' + esc(sessionClock(row.ends_at, row.timezone)) + '</span>'
+        : now < ends ? '<span class="session-action-note" data-session-action-note="no_show">No-show available after ' + esc(sessionClock(row.ends_at, row.timezone)) + '</span>' : "");
   }
   if (row.status === "confirmed" && (row.payment_status === "captured" || Number(row.price_inr) === 0) && now >= starts - 5 * 60 * 1000 && now < ends) videoControl = '<button class="btn" data-video-session="' + esc(row.id) + '" data-video-peer="' + esc(isMentor ? row.learner_id : row.mentor_id) + '">Join video</button>';
   if (row.status === "confirmed") {
@@ -2058,12 +2061,10 @@ async function loadPeerSessionList() {
       if (!button.isConnected) return;
       var actionGroup = button.closest(".session-actions");
       if (!actionGroup) return;
-      actionGroup.querySelectorAll("[data-session-unlock-at]").forEach(function (action) {
-        action.disabled = false;
-        action.removeAttribute("data-session-unlock-at");
-        action.removeAttribute("title");
-      });
-      var note = actionGroup.querySelector("[data-session-action-note]");
+      button.disabled = false;
+      button.removeAttribute("data-session-unlock-at");
+      button.removeAttribute("title");
+      var note = actionGroup.querySelector('[data-session-action-note="' + button.dataset.sessionAction + '"]');
       if (note) note.remove();
     };
     if (delay <= 0) unlock();

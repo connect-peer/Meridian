@@ -41,7 +41,9 @@ Deno.serve(async (req) => {
     } else if (action === "cancelled") {
       if ((!mentor && !learner) || !["pending", "confirmed"].includes(row.status) || now >= starts) return json(409, { error: "This booking can no longer be cancelled here." });
     } else if (action === "completed" || action === "no_show") {
-      if (!mentor || row.status !== "confirmed" || now < ends) return json(409, { error: "This session can be closed after its scheduled time." });
+      if (!mentor || row.status !== "confirmed") return json(409, { error: "This session can no longer be closed." });
+      if (action === "completed" && now < starts) return json(409, { error: "A session can be marked completed after its scheduled start." });
+      if (action === "no_show" && now < ends) return json(409, { error: "A no-show can be marked after the scheduled session ends." });
       const saved = await db.from("peer_sessions").update({ status: action }).eq("id", sessionId).eq("status", "confirmed");
       if (saved.error) throw saved.error;
       if (action === "no_show") return json(200, { ok: true, status: action });
