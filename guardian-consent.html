@@ -10,20 +10,21 @@
     :root{color-scheme:dark;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b0b0c;color:#f5f2e9}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background-color:#0b0b0c;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:30px 30px}
     main{width:min(100%,560px);padding:clamp(24px,6vw,40px);background:#151518;border:1px solid #555;box-shadow:0 18px 60px #0008}
-    .brand{font-size:22px;font-weight:700;letter-spacing:.15em}.brand span{color:#ffe747}h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:30px 0 12px}p{color:#d0cdc4;line-height:1.65}.actions{display:grid;gap:12px;margin-top:28px}button{min-height:52px;padding:12px 18px;border:1px solid #eee;background:transparent;color:#fff;font:600 16px/1.2 Inter,system-ui,sans-serif;cursor:pointer}button.primary{background:#ffe747;color:#111;border-color:#ffe747}button:disabled{opacity:.6;cursor:wait}#status{min-height:1.5em;margin-top:20px;color:#ffe747}small{display:block;margin-top:18px;color:#aaa69c;line-height:1.5}
+    .brand-wordmark{display:block;width:min(190px,62vw);height:auto;margin:0 0 30px}h1{font-size:clamp(26px,5vw,36px);line-height:1.15;margin:0 0 12px}p{color:#d0cdc4;line-height:1.65}.actions{display:grid;gap:12px;margin-top:28px}button{min-height:52px;padding:12px 18px;border:1px solid #eee;background:transparent;color:#fff;font:600 16px/1.2 Inter,system-ui,sans-serif;cursor:pointer}button.primary{background:#ffe747;color:#111;border-color:#ffe747}button:disabled{opacity:.6;cursor:wait}#status{min-height:1.5em;margin-top:20px;color:#ffe747}small{display:block;margin-top:18px;color:#aaa69c;line-height:1.5}
   </style>
 </head>
 <body>
   <main>
-    <div class="brand">MER<span>I</span>DIAN</div>
+    <img class="brand-wordmark" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian">
     <h1>Your child wants to be part of Meridian</h1>
-    <p>Please confirm that you are the child’s parent or guardian. Meridian uses this approval to record guardian consent for the child’s account.</p>
-    <p>Choose one option below. Opening this page does not record a decision.</p>
-    <div class="actions">
+    <p id="explanation">Checking this secure link. Please wait a moment.</p>
+    <div class="actions" hidden>
       <button id="confirm" class="primary" type="button">I am the parent or guardian and I approve</button>
       <button id="cancel" type="button">I do not approve — cancel this request</button>
     </div>
+    <button id="retryLinkCheck" type="button" hidden>Check link again</button>
     <p id="status" role="status" aria-live="polite"></p>
+    <p id="closeInstruction" hidden><strong>You can close this tab.</strong></p>
     <small>This link expires after 48 hours and can be used once. If you did not expect this email, cancel the request.</small>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
@@ -34,33 +35,86 @@
       var token = query.get("token") || "";
       window.history.replaceState(null, "", window.location.pathname);
       var status = document.getElementById("status");
+      var closeInstruction = document.getElementById("closeInstruction");
+      var actions = document.querySelector(".actions");
+      var retryCheck = document.getElementById("retryLinkCheck");
       var buttons = [document.getElementById("confirm"), document.getElementById("cancel")];
       if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !window.supabase || !window.MERIDIAN_SUPABASE_URL || !window.MERIDIAN_SUPABASE_PUBLISHABLE_KEY) {
         status.textContent = "This confirmation link is incomplete. Ask the student to request a new email.";
-        buttons.forEach(function (button) { button.disabled = true; });
+        actions.hidden = true;
+        closeInstruction.hidden = false;
         return;
       }
       var client = window.supabase.createClient(window.MERIDIAN_SUPABASE_URL, window.MERIDIAN_SUPABASE_PUBLISHABLE_KEY);
-      async function decide(choice) {
-        buttons.forEach(function (button) { button.disabled = true; });
-        status.textContent = "Saving your choice…";
-        var result = await client.functions.invoke("meridian-guardian-consent", { body: { action: "decision", token: token, choice: choice } });
+      function finish(message) {
+        status.textContent = message;
+        actions.hidden = true;
+        retryCheck.hidden = true;
+        closeInstruction.hidden = false;
+      }
+      function showChoice() {
+        document.getElementById("explanation").textContent = "Please confirm that you are the child’s parent or guardian. Meridian will record your choice for the child’s account.";
+        actions.hidden = false;
+        status.textContent = "Opening the page did not record a decision.";
+      }
+      async function checkLink() {
+        retryCheck.hidden = true;
+        status.textContent = "Checking this secure link…";
+        var result = await client.functions.invoke("meridian-guardian-consent", { body: { action: "status", token: token } });
         if (result.error) {
           var detail = result.data && result.data.error;
           if (!detail && result.error.context && typeof result.error.context.clone === "function") {
             try { var errorBody = await result.error.context.clone().json(); detail = errorBody && errorBody.error; } catch (_parseError) {}
           }
-          status.textContent = detail || "Meridian could not record your choice. Please try again.";
-          buttons.forEach(function (button) { button.disabled = false; });
+          status.textContent = detail || "Meridian could not check this link yet. Refresh to try again.";
+          document.getElementById("explanation").textContent = "This link has not been used by this page.";
+          retryCheck.hidden = false;
           return;
         }
-        status.textContent = choice === "confirm"
-          ? "Thank you. Your approval has been recorded securely in Meridian."
-          : "This request was cancelled. Guardian consent was not recorded.";
-        document.querySelector(".actions").hidden = true;
+        var linkStatus = result.data && result.data.status;
+        if (linkStatus === "pending") { showChoice(); return; }
+        if (linkStatus === "confirmed") { finish("This link has already been used. Guardian approval is recorded. You can close this tab."); return; }
+        if (linkStatus === "cancelled") { finish("This link has already been used. The request was cancelled, and consent was not recorded. You can close this tab."); return; }
+        if (linkStatus === "expired") { finish("This link has expired. Ask the student to request a new email. You can close this tab."); return; }
+        if (linkStatus === "superseded") { finish("This link is no longer active because guardian details changed or a newer link was sent. Ask the student to request a new email. You can close this tab."); return; }
+        finish("This link is invalid or has already been used. Ask the student to request a new email. You can close this tab.");
+      }
+      async function decide(choice) {
+        buttons.forEach(function (button) { button.disabled = true; });
+        status.textContent = "Recording your choice. Please wait briefly…";
+        document.querySelector("main").setAttribute("aria-busy", "true");
+        var result = await client.functions.invoke("meridian-guardian-consent", { body: { action: "decision", token: token, choice: choice } });
+        if (result.error) {
+          var detail = result.data && result.data.error;
+          var errorCode = result.data && result.data.code;
+          if (!detail && result.error.context && typeof result.error.context.clone === "function") {
+            try {
+              var errorBody = await result.error.context.clone().json();
+              detail = errorBody && errorBody.error;
+              errorCode = errorBody && errorBody.code;
+            } catch (_parseError) {}
+          }
+          document.querySelector("main").setAttribute("aria-busy", "false");
+          if (["already_used", "expired", "superseded", "invalid"].includes(errorCode)) {
+            finish(detail || "This link is no longer active. You can close this tab.");
+            return;
+          }
+          // A network error may happen after the server committed the choice.
+          // Recheck status before allowing another attempt or implying failure.
+          await checkLink();
+          status.textContent = detail || "Meridian could not record your choice. Please try again.";
+          if (!actions.hidden) buttons.forEach(function (button) { button.disabled = false; });
+          return;
+        }
+        document.querySelector("main").setAttribute("aria-busy", "false");
+        finish(choice === "confirm"
+          ? "Confirmed. Your approval has been recorded securely in Meridian."
+          : "Cancelled. Guardian consent was not recorded.");
       }
       buttons[0].addEventListener("click", function () { decide("confirm"); });
       buttons[1].addEventListener("click", function () { decide("cancel"); });
+      retryCheck.addEventListener("click", checkLink);
+      checkLink();
     })();
   </script>
 </body>

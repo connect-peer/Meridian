@@ -152,6 +152,29 @@ begin
 end;
 $$;
 
+-- Non-consuming lookup for email clients/scanners and previously opened links.
+create or replace function public.meridian_guardian_consent_link_status(
+  p_token_hash text
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  request_row public.meridian_guardian_consent_requests%rowtype;
+begin
+  if p_token_hash is null or p_token_hash !~ '^[0-9a-f]{64}$' then
+    return jsonb_build_object('status', 'invalid');
+  end if;
+  select * into request_row from public.meridian_guardian_consent_requests
+    where token_hash = p_token_hash for update;
+  if not found then return jsonb_build_object('status', 'invalid'); end if;
+  if request_row.decision_status = 'pending' and request_row.expires_at <= now() then
+    update public.meridian_guardian_consent_requests
+      set decision_status = 'expired', decided_at = now() where id = request_row.id;
+    return jsonb_build_object('status', 'expired');
+  end if;
+  return jsonb_build_object('status', request_row.decision_status);
+end;
+$$;
+
 -- Authenticated users can see only their own high-level email state, never the
 -- guardian's email snapshot or token hash.
 create or replace function public.meridian_guardian_consent_status()
@@ -227,12 +250,14 @@ create trigger zz_guardian_consent_email_only
 revoke all on function public.meridian_create_guardian_consent_request(uuid, text) from public, anon, authenticated;
 revoke all on function public.meridian_record_guardian_email_result(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.meridian_decide_guardian_consent(text, text) from public, anon, authenticated;
+revoke all on function public.meridian_guardian_consent_link_status(text) from public, anon, authenticated;
 revoke all on function public.meridian_invalidate_guardian_consent_requests() from public, anon, authenticated;
 revoke all on function public.meridian_require_guardian_email_flow() from public, anon, authenticated;
 revoke all on function public.meridian_guardian_consent_status() from public, anon;
 grant execute on function public.meridian_create_guardian_consent_request(uuid, text) to service_role;
 grant execute on function public.meridian_record_guardian_email_result(uuid, boolean) to service_role;
 grant execute on function public.meridian_decide_guardian_consent(text, text) to service_role;
+grant execute on function public.meridian_guardian_consent_link_status(text) to service_role;
 grant execute on function public.meridian_guardian_consent_status() to authenticated;
 
 comment on table public.meridian_guardian_consent_requests is

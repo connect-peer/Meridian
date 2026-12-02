@@ -103,8 +103,27 @@ Deno.serve(async (req) => {
       if (!/^[A-Za-z0-9_-]{43}$/.test(token) || !["confirm", "cancel"].includes(choice)) {
         return json(400, { error: "This link is invalid or incomplete." });
       }
+      const tokenHash = await hashToken(token);
+      const { data: linkData, error: linkError } = await db.rpc("meridian_guardian_consent_link_status", {
+        p_token_hash: tokenHash,
+      });
+      if (linkError) return json(503, { error: "Meridian could not check this link yet. Please try again." });
+      const linkStatus = (linkData as { status?: string }).status;
+      if (linkStatus !== "pending") {
+        const errorCode = linkStatus === "expired" || linkStatus === "superseded" ? linkStatus : "already_used";
+        const message = linkStatus === "confirmed"
+          ? "This link has already been used. Guardian approval is recorded. You can close this tab."
+          : linkStatus === "cancelled"
+            ? "This link has already been used. The request was cancelled. You can close this tab."
+            : linkStatus === "expired"
+              ? "This link has expired. Ask the student to request a new email."
+              : linkStatus === "superseded"
+                ? "This link is no longer active because guardian details changed or a newer link was sent."
+                : "This link is invalid or has already been used. Ask the student to request a new email.";
+        return json(410, { error: message, code: errorCode });
+      }
       const { data, error } = await db.rpc("meridian_decide_guardian_consent", {
-        p_token_hash: await hashToken(token), p_decision: choice,
+        p_token_hash: tokenHash, p_decision: choice,
       });
       if (error) return json(500, { error: "Meridian could not record your choice. Please try again." });
       const result = data as { status?: string };
@@ -113,6 +132,19 @@ Deno.serve(async (req) => {
       if (result.status === "confirmed") return json(200, { ok: true, status: "confirmed" });
       if (result.status === "cancelled") return json(200, { ok: true, status: "cancelled" });
       return json(410, { error: "This link is invalid or has already been used. Ask the student to request a new email." });
+    }
+
+    if (action === "status") {
+      const token = String(body.token || "");
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        return json(200, { status: "invalid" });
+      }
+      const { data, error } = await db.rpc("meridian_guardian_consent_link_status", {
+        p_token_hash: await hashToken(token),
+      });
+      if (error) return json(503, { error: "Meridian could not check this link yet. Please refresh and try again." });
+      const result = data as { status?: string };
+      return json(200, { status: result.status || "invalid" });
     }
 
     return json(400, { error: "Choose a valid guardian consent action." });
