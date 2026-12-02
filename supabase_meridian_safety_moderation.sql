@@ -377,6 +377,10 @@ insert into public.meridian_platform_config(singleton) values(true) on conflict(
 alter table public.meridian_platform_config enable row level security;
 revoke all on public.meridian_platform_config from public,anon,authenticated;
 grant select,insert,update,delete on public.meridian_platform_config to service_role;
+grant select (singleton, minimum_session_price_inr, maximum_session_price_inr) on public.meridian_platform_config to authenticated;
+drop policy if exists "Authenticated users read session price bounds" on public.meridian_platform_config;
+create policy "Authenticated users read session price bounds" on public.meridian_platform_config
+  for select to authenticated using (singleton is true);
 create table if not exists public.meridian_session_financials (
   session_id uuid primary key references public.peer_sessions(id) on delete cascade,
   gross_inr numeric(8,2) not null,
