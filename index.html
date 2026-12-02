@@ -219,7 +219,6 @@ nav a:hover {
   color: var(--bg);
   border-color: var(--ink);
 }
-#ftabs .chip { border-radius:10px; min-width:62px; }
 .quota {
   display: flex;
   justify-content: space-between;
@@ -2641,8 +2640,7 @@ dialog.session-chat-dialog[open] {
         <div class="wrap">
           <h2>Doubts</h2>
           <p>
-            Ask a question, upvote the good ones, and answer what you know.
-            Doubts with the most upvotes and answers rise to the top.
+            Ask a question, upvote the useful ones, and answer what you know. Relevant, recent, and unanswered questions are mixed into one scroll.
           </p>
           <div class="doubts-layout">
           <div class="feedbox">
@@ -2661,8 +2659,8 @@ dialog.session-chat-dialog[open] {
               </div>
               <div class="err" id="ferr" role="alert"></div>
             </div>
-            <div class="chips" id="ftabs"></div>
             <div class="chips" id="fchips"></div>
+            <p class="small muted" id="doubtVoteNotice" role="status"></p>
             <div id="flist"></div>
           </div>
           <aside class="doubt-side" aria-label="Meridian learning tips">

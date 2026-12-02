@@ -6,7 +6,7 @@
  * bookings, doubts, and answers.
  *
  * Map of this file (search for these names):
- *   STATE        tutors, posts, user, mine, fSub, fSort, openR
+ *   STATE        tutors, posts, user, mine, fSub, openR
  *   TUTORS PAGE  drawChips(), draw()
  *   PRICING      Learner and Meridian Mentor plans
  *   SIGN IN      paintSign(), openSign()    (Supabase email and Google Auth)
@@ -2773,16 +2773,72 @@ function socialPostHtml(row, myId) {
     : '<div class="social-post-media"><img loading="lazy" src="' + esc(row.media_signed_url) + '" alt="Photo shared by ' + esc(name) + '"></div>') : '<p class="muted">Media is temporarily unavailable. Refresh the feed to reload it.</p>') : "";
   return '<article class="social-post" data-social-post="' + esc(row.id) + '"><div class="social-post-head"><div class="social-avatar">' + socialAvatar(profile, name) + '</div><div><div class="social-post-author">' + esc(name) + (profile.grade ? ' · Class ' + esc(String(profile.grade)) : '') + '</div><div class="social-post-time">' + esc(relativeTime(row.created_at)) + '</div></div>' + (row.author_id === myId ? '<button class="act delete-action" data-social-delete="' + esc(row.id) + '" style="margin-left:auto">Delete</button>' : '<button class="act" data-social-report="' + esc(row.id) + '" data-report-user="' + esc(row.author_id) + '" style="margin-left:auto">Report</button>') + '</div><div class="social-post-copy">' + esc(row.content) + '</div>' + media + '<div class="social-post-actions"><button type="button" data-social-like="' + esc(row.id) + '" aria-pressed="' + liked + '">♥ ' + reactions.length + ' Like</button><button type="button" data-social-comments="' + esc(row.id) + '">◯ ' + comments.length + ' Comments</button><button type="button" data-social-focus="comment-' + esc(row.id) + '">Reply</button></div><div class="social-comments">' + comments.slice(-3).map(function (comment) { var author = relationRow(comment.profiles); return '<div class="social-comment"><b>' + esc(author.display_name || "Learner") + '</b>' + esc(comment.content) + (comment.author_id === myId ? '' : ' <button class="act" data-social-report="' + esc(row.id) + '" data-report-user="' + esc(comment.author_id) + '">Report</button>') + '</div>'; }).join("") + '<form class="social-comment-form" data-social-comment-form="' + esc(row.id) + '"><input id="comment-' + esc(row.id) + '" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button class="btn ghost" type="submit">Comment</button></form></div></article>';
 }
+function learnerInterestTerms() {
+  var guidance = user && user.guidance || {};
+  return Array.from(new Set([].concat(guidance.help_subjects || [], guidance.target_exam || [], guidance.goal_decision || [], guidance.board || [])
+    .map(function (value) { return String(value || "").trim().replaceAll("_", " ").toLowerCase(); })
+    .filter(function (value) { return value.length > 1; })));
+}
+function interestMatches(text, terms) {
+  var content = String(text || "").toLowerCase();
+  return terms.reduce(function (count, term) { return content.indexOf(term) >= 0 ? count + 1 : count; }, 0);
+}
+function ageInHours(createdAt) {
+  var time = new Date(createdAt).getTime();
+  return Number.isFinite(time) ? Math.max(0, (Date.now() - time) / 3600000) : 168;
+}
+function rankWithVariety(items, scoreFor) {
+  var remaining = items.slice(), ranked = [], authorCounts = {};
+  while (remaining.length) {
+    var bestIndex = 0, bestScore = -Infinity;
+    remaining.forEach(function (item, index) {
+      var authorId = String(item.author_id || item.authorId || ""), score = scoreFor(item);
+      if (ranked.length && authorId && authorId === String(ranked[ranked.length - 1].author_id || ranked[ranked.length - 1].authorId || "")) score -= 2.5;
+      score -= Math.min(authorCounts[authorId] || 0, 2) * 0.45;
+      if (score > bestScore || (score === bestScore && ageInHours(item.created_at) < ageInHours(remaining[bestIndex].created_at))) { bestIndex = index; bestScore = score; }
+    });
+    var next = remaining.splice(bestIndex, 1)[0], key = String(next.author_id || next.authorId || "");
+    authorCounts[key] = (authorCounts[key] || 0) + 1;
+    ranked.push(next);
+  }
+  return ranked;
+}
+async function followedAuthorIds(userId) {
+  var result = await supabaseClient.from("follows").select("following_id").eq("follower_id", userId);
+  return new Set(result.error ? [] : (result.data || []).map(function (row) { return row.following_id; }));
+}
+function rankSocialPosts(rows, followedIds, terms, myId) {
+  var likedAuthors = new Set();
+  rows.forEach(function (row) {
+    if ((row.post_reactions || []).some(function (reaction) { return reaction.user_id === myId; })) likedAuthors.add(row.author_id);
+  });
+  return rankWithVariety(rows, function (row) {
+    var reactions = row.post_reactions || [], comments = row.post_comments || [],
+      likes = reactions.filter(function (reaction) { return reaction.reaction === "like"; }).length,
+      replies = comments.length, age = ageInHours(row.created_at), matches = interestMatches(row.content, terms);
+    return (followedIds.has(row.author_id) ? 5 : 0)
+      + (likedAuthors.has(row.author_id) && !followedIds.has(row.author_id) ? 2 : 0)
+      + Math.min(matches, 2) * 2.5
+      + Math.log1p(likes) * 0.9
+      + Math.log1p(replies) * 0.7
+      + 3 / (1 + age / 48)
+      + (row.author_id === myId ? 0.25 : 0);
+  });
+}
 async function loadSocialFeed() {
   var list = document.getElementById("socialPostList");
   if (!list) return;
   if (!user || !supabaseClient) { list.innerHTML = '<div class="community-empty">Sign in to view and share posts.</div>'; return; }
   var loadingUserId = user.id;
   list.innerHTML = '<div class="local-loading">Loading your learning feed…</div>';
-  var result = await supabaseClient.from("posts").select("id, author_id, content, post_type, media_url, media_type, created_at, profiles!posts_author_id_fkey(display_name, grade, avatar_url), post_reactions(user_id, reaction), post_comments(id, author_id, content, created_at, profiles!post_comments_author_id_fkey(display_name))").order("created_at", { ascending: false }).limit(50);
+  var results = await Promise.all([
+    supabaseClient.from("posts").select("id, author_id, content, post_type, media_url, media_type, created_at, profiles!posts_author_id_fkey(display_name, grade, avatar_url), post_reactions(user_id, reaction), post_comments(id, author_id, content, created_at, profiles!post_comments_author_id_fkey(display_name))").order("created_at", { ascending: false }).limit(50),
+    followedAuthorIds(loadingUserId),
+  ]);
+  var result = results[0], followedIds = results[1];
   if (!user || user.id !== loadingUserId || curRoute !== "feed") return;
   if (result.error) { list.innerHTML = '<div class="community-empty">Could not load posts: ' + esc(authErrorText(result.error)) + '. Check the Meridian database setup guide.</div>'; return; }
-  var rows = result.data || [];
+  var rows = rankSocialPosts(result.data || [], followedIds, learnerInterestTerms(), loadingUserId);
   await Promise.all(rows.map(async function(row){
     if(!row.media_url || /^https:\/\//i.test(row.media_url)) { row.media_signed_url = row.media_url || ""; return; }
     var signed = await supabaseClient.storage.from("post-media").createSignedUrl(row.media_url, 7200);
@@ -2850,15 +2906,20 @@ document.getElementById("socialPostList").addEventListener("submit", async funct
 async function loadDoubtsFromSupabase() {
   if (!supabaseClient || !user) {
     posts = [];
+    doubtVotingReady = false;
+    doubtFollowedIds = new Set();
     drawFeed();
     return;
   }
   var loadingUserId = user.id;
+  doubtVotingReady = false;
+  var voteNotice = document.getElementById("doubtVoteNotice");
+  if (voteNotice) voteNotice.textContent = "";
   flist.innerHTML = '<div class="local-loading">Loading saved doubts…</div>';
   var result = await supabaseClient
     .from("doubts")
     .select("id, author_id, title, body, subject, grade, created_at, profiles!doubts_author_id_fkey(display_name, grade), answers(id, author_id, content, is_accepted, created_at, profiles!answers_author_id_fkey(display_name, grade))")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false }).limit(100);
   if (!user || user.id !== loadingUserId) return;
   if (result.error) {
     posts = [];
@@ -2866,10 +2927,18 @@ async function loadDoubtsFromSupabase() {
     flist.innerHTML = '<div class="empty">Could not load saved doubts: ' + esc(authErrorText(result.error)) + '</div>';
     return;
   }
-  posts = (result.data || []).map(function (row) {
+  var rows = result.data || [], voteResult = await supabaseClient.rpc("meridian_doubt_vote_summary", { p_doubt_ids: rows.map(function (row) { return row.id; }) });
+  doubtFollowedIds = await followedAuthorIds(loadingUserId);
+  if (!user || user.id !== loadingUserId) return;
+  doubtVotingReady = !voteResult.error;
+  var voteMap = new Map((voteResult.data || []).map(function (vote) { return [String(vote.doubt_id), vote]; }));
+  voteNotice = document.getElementById("doubtVoteNotice");
+  if (voteNotice) voteNotice.textContent = voteResult.error ? "Upvotes are temporarily unavailable until doubt voting is enabled." : "";
+  posts = rows.map(function (row) {
     var author = relationRow(row.profiles);
     var authorGrade = author.grade || row.grade;
     var answers = Array.isArray(row.answers) ? row.answers.slice() : [];
+    var vote = voteMap.get(String(row.id)) || {};
     answers.sort(function (a, b) {
       if (a.is_accepted !== b.is_accepted) return a.is_accepted ? -1 : 1;
       return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
@@ -2883,8 +2952,8 @@ async function loadDoubtsFromSupabase() {
       t: row.body || row.title,
       created_at: row.created_at,
       ago: relativeTime(row.created_at),
-      likes: 0,
-      liked: false,
+      likes: Number(vote.vote_count) || 0,
+      liked: !!vote.has_voted,
       rep: answers.map(function (answer) {
         var answerAuthor = relationRow(answer.profiles);
         return {
@@ -2899,6 +2968,7 @@ async function loadDoubtsFromSupabase() {
   });
   drawFeed();
 }
+var doubtVotingReady = false, doubtFollowedIds = new Set();
 fch.addEventListener("click", function (e) {
   var b = e.target.closest("[data-fs]");
   if (!b) return;
@@ -2919,7 +2989,15 @@ flist.addEventListener("click", async function (e) {
   } else if (a === "report-answer") {
     await submitMeridianReport({ doubtId: p.id, userId: b.dataset.authorId });
   } else if (a === "like") {
-    p.liked = !p.liked;
+    if (!user) { openSign(); return; }
+    if (!doubtVotingReady) { var notice = document.getElementById("doubtVoteNotice"); if (notice) notice.textContent = "Upvotes are temporarily unavailable until doubt voting is enabled."; return; }
+    b.disabled = true;
+    var wasLiked = p.liked;
+    var voteChange = wasLiked
+      ? await supabaseClient.from("doubt_votes").delete().eq("doubt_id", p.id).eq("user_id", user.id)
+      : await supabaseClient.from("doubt_votes").insert({ doubt_id: p.id, user_id: user.id });
+    if (voteChange.error) { var voteError = document.getElementById("doubtVoteNotice"); if (voteError) voteError.textContent = authErrorText(voteChange.error); b.disabled = false; return; }
+    p.liked = !wasLiked;
     p.likes += p.liked ? 1 : -1;
     drawFeed();
   } else if (a === "reply") {
@@ -3048,8 +3126,7 @@ document.getElementById("fPost").addEventListener("click", async function () {
   fSub = "All";
   drawFeed();
 });
-var fSort = "hot",
-  curRoute = "home";
+var curRoute = "home";
 function postHtml(p) {
   var open = openR[p.id],
     n = p.rep.length;
@@ -3058,7 +3135,7 @@ function postHtml(p) {
     p.id +
     '" aria-pressed="' +
     !!p.liked +
-    '" aria-label="Upvote">&#9650;</button><span class="vn">' +
+    '" aria-label="Upvote" ' + (!doubtVotingReady ? 'disabled title="Upvotes are temporarily unavailable"' : '') + '>&#9650;</button><span class="vn">' +
     p.likes +
     '</span></div><div class="pm">' +
     '<div class="sub2"><span class="tag">#' +
@@ -3121,24 +3198,6 @@ function drawFeed() {
   posts.forEach(function (p) {
     counts[p.sub] = (counts[p.sub] || 0) + 1;
   });
-  document.getElementById("ftabs").innerHTML = [
-    ["all", "All doubts"],
-    ["hot", "Hot"],
-    ["new", "New"],
-    ["top", "Top"],
-  ]
-    .map(function (s) {
-      return (
-        '<button class="chip" aria-pressed="' +
-        (fSort === s[0]) +
-        '" data-sort="' +
-        s[0] +
-        '">' +
-        s[1] +
-        "</button>"
-      );
-    })
-    .join("");
   fch.innerHTML = Object.keys(counts)
     .map(function (s) {
       return (
@@ -3155,24 +3214,23 @@ function drawFeed() {
   var list = posts.filter(function (p) {
     return fSub === "All" || p.sub === fSub;
   });
-  list.sort(function (a, b) {
-    if (fSort === "all" || fSort === "new") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    if (fSort === "top") return b.likes - a.likes;
-    return b.likes + 2 * b.rep.length - (a.likes + 2 * a.rep.length);
+  var interestTerms = learnerInterestTerms();
+  list = rankWithVariety(list, function (post) {
+    var answers = post.rep || [], age = ageInHours(post.created_at), matches = interestMatches(post.sub + " " + post.t, interestTerms);
+    return (doubtFollowedIds.has(post.authorId) ? 4.5 : 0)
+      + Math.min(matches, 2) * 3
+      + (answers.length === 0 ? 2.5 : 0)
+      + (answers.some(function (answer) { return answer.isAccepted; }) ? 1.2 : 0)
+      + Math.min(answers.length, 3) * 0.35
+      + Math.min(Math.log1p(post.likes || 0), 2.5) * 1.3
+      + 2.5 / (1 + age / 120);
   });
   flist.innerHTML = list.length
     ? list.map(postHtml).join("")
     : user
-    ? '<div class="empty">No saved doubts yet. Be the first to ask one.</div>'
+    ? '<div class="empty">No doubts yet. Be the first to ask one.</div>'
       : '<div class="empty">Sign in to view saved doubts and post a question.</div>';
 }
-document.getElementById("ftabs").addEventListener("click", function (e) {
-  var b = e.target.closest("[data-sort]");
-  if (!b) return;
-  fSort = b.dataset.sort;
-  if (fSort === "all") fSub = "All";
-  drawFeed();
-});
 function drawMe() {
   var h = "";
   if (!user) {
