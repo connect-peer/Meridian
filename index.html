@@ -578,7 +578,7 @@ dialog label {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.crow select {
+.crow select, .crow input[type="text"] {
   font:
     500 14px Figtree,
     sans-serif;
@@ -2670,7 +2670,7 @@ dialog.session-chat-dialog[open] {
           <div class="composer-dialog-head"><h2 id="doubtComposeTitle">Ask a doubt</h2><button class="session-chat-close" id="closeDoubtCompose" type="button" aria-label="Close">×</button></div>
           <div class="composer">
             <textarea id="fText" maxlength="200" rows="3" placeholder="What is your doubt?" aria-label="Your doubt"></textarea>
-            <div class="crow"><select id="fSub" aria-label="Subject"></select><span class="cnt" id="fCount">200</span><button class="btn" id="fPost">Post doubt</button></div>
+            <div class="crow"><input id="fSub" type="text" maxlength="50" placeholder="Subject, e.g. Maths or robotics" aria-label="Doubt subject"><span class="cnt" id="fCount">200</span><button class="btn" id="fPost">Post doubt</button></div>
             <div class="err" id="ferr" role="alert"></div>
           </div>
         </dialog>

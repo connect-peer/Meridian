@@ -1448,17 +1448,6 @@ if (
 }
 
 var mine = false;
-var allSubs = [
-  "Maths",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "English",
-  "Computer Science",
-  "History",
-  "Accountancy",
-  "Economics",
-];
 var allGuidanceAreas = [
   "Maths", "Physics", "Chemistry", "Biology", "English", "Computer Science", "History",
   "JEE", "NEET", "Olympiads", "Other exams", "Debate", "Art", "Theater", "Music",
@@ -2730,11 +2719,6 @@ var fSub = "All",
 var fsel = document.getElementById("fSub"),
   fch = document.getElementById("fchips"),
   flist = document.getElementById("flist");
-fsel.innerHTML = allSubs
-  .map(function (s) {
-    return "<option>" + s + "</option>";
-  })
-  .join("");
 function who() {
   var me = tutors.filter(function (t) {
     return t.me;
@@ -3097,6 +3081,7 @@ ft.addEventListener("input", function () {
 });
 document.getElementById("fPost").addEventListener("click", async function () {
   var v = ft.value.trim(),
+    subject = fsel.value.trim().replace(/\s+/g, " "),
     er = document.getElementById("ferr");
   if (!user) {
     er.textContent = "Sign in to post a doubt and see saved questions.";
@@ -3105,6 +3090,11 @@ document.getElementById("fPost").addEventListener("click", async function () {
   }
   if (!v) {
     er.textContent = "Write your doubt first.";
+    return;
+  }
+  if (!subject) {
+    er.textContent = "Add a subject so others can find your doubt.";
+    fsel.focus();
     return;
   }
   if (meridianContactWarning(v)) { er.textContent = "For safety, remove phone numbers, emails, links, and social handles from your doubt."; return; }
@@ -3116,7 +3106,7 @@ document.getElementById("fPost").addEventListener("click", async function () {
     author_id: user.id,
     title: v.length > 120 ? v.slice(0, 117) + "…" : v,
     body: v,
-    subject: fsel.value,
+    subject: subject,
     grade: user.grade ? Number(user.grade) : null,
   }).select("id, author_id, title, body, subject, grade, created_at").single();
   button.disabled = false;
@@ -3139,6 +3129,7 @@ document.getElementById("fPost").addEventListener("click", async function () {
     rep: [],
   });
   ft.value = "";
+  fsel.value = "";
   fc.textContent = 200;
   fSub = "All";
   document.getElementById("doubtComposeDialog").close();
@@ -3222,9 +3213,9 @@ function drawFeed() {
         '<button class="chip" aria-pressed="' +
         (s === fSub) +
         '" data-fs="' +
-        s +
+        esc(s) +
         '">' +
-        "#" + s.replace(/ /g, "") + " (" + counts[s] + ")" +
+        "#" + esc(s) + " (" + counts[s] + ")" +
         "</button>"
       );
     })
