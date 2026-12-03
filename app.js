@@ -604,7 +604,12 @@ var meridianNotificationBell = document.getElementById("meridianNotificationBell
 if (meridianNotificationBell) meridianNotificationBell.addEventListener("click", async function () {
   if (!user || !meridianNotificationDialog) return;
   meridianNotificationDialog.showModal();
+  var marked = await supabaseClient.from("meridian_notifications").update({ read_at: new Date().toISOString() }).eq("user_id", user.id).is("read_at", null);
   await loadMeridianNotifications();
+  if (marked.error) {
+    var list = document.getElementById("meridianNotificationList");
+    if (list) list.insertAdjacentHTML("afterbegin", '<div class="community-empty">Could not mark notifications as read. Please try again.</div>');
+  }
 });
 window.addEventListener("focus", refreshMeridianNotificationCount);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshMeridianNotificationCount(); });
