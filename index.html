@@ -2566,6 +2566,77 @@ dialog.session-chat-dialog[open] {
 .meridian-report-card footer { display: flex; justify-content: flex-end; gap: 10px; margin: 0; padding: 0; border: 0; }
 .meridian-report-card .session-chat-status { min-height: 20px; color: var(--brand); }
 @media (max-width: 560px) { .meridian-report-card { padding: 16px; } }
+/* Phone layout: prioritize readable content, reachable navigation, and wrapped actions. */
+@media (max-width: 760px) {
+  html, body { max-width: 100%; overflow-x: clip; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  header { position: sticky; top: 0; z-index: 60; }
+  header .wrap { min-height: 56px; padding: 7px 12px; gap: 8px; }
+  header .logo { min-width: 0; gap: 7px; }
+  .brand-wordmark { width: clamp(104px, 31vw, 132px); }
+  .app-version { display: none; }
+  header nav { min-width: 0; }
+  header nav #gsign, header nav #meridianNotificationBell { min-width: 42px; min-height: 42px; }
+  .wrap, .hero, .social-home, [data-v] > .wrap { width: calc(100% - 24px); max-width: 100%; }
+  .app-layout, #top, [data-v] { min-width: 0; }
+  .tabbar {
+    display: flex; position: fixed; inset: auto 0 0; z-index: 100;
+    justify-content: space-around; gap: 0; padding: 4px 4px calc(5px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line); background: #080808; color: var(--ink);
+  }
+  .tabbar a {
+    flex: 1 1 0; min-width: 0; min-height: 48px; padding: 7px 1px;
+    font-size: clamp(10px, 2.9vw, 12px); line-height: 1.15; white-space: nowrap;
+  }
+  .box, .card, .post, .composer, .community-question, .session-row,
+  .me-detail-panel, .me-control-panel, .settings-subsection { min-width: 0; overflow-wrap: anywhere; }
+  .row, .session-actions, .social-composer-bottom, .social-compose-tools,
+  .session-chat-session-meta, .booking-dialog-content .session-booking-footer { flex-wrap: wrap; }
+  .row > .btn, .session-actions > .btn { flex: 1 1 132px; }
+  .btn, button.btn { min-height: 46px; padding: 10px 12px; white-space: normal; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { width: 100%; min-width: 0; font-size: 16px; }
+  input[type="file"] { max-width: 100%; }
+  img, video, iframe { max-width: 100%; }
+  .social-home { display: block; padding: 16px 0 28px; }
+  .social-composer, .social-post { padding: 12px; }
+  .social-composer-bottom { align-items: stretch; }
+  .social-compose-tools { gap: 8px; }
+  .social-post-actions { gap: 2px; }
+  .social-post-actions button { min-width: 0; padding: 10px 4px; font-size: 13px; }
+  .schedule-layout, .schedule-manage-grid, .dash-grid, .me-page-grid,
+  .settings-page-grid, .mentor-results-grid, .mentor-detail-list { grid-template-columns: minmax(0, 1fr); }
+  .schedule-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-date-strip { grid-template-columns: repeat(7, minmax(52px, 1fr)); overflow-x: auto; }
+  .session-date { min-height: 48px; }
+  #chips.chips { padding: 10px; }
+  .chip-row { gap: 6px; }
+  .chip-group .chip { min-height: 42px; padding-inline: 9px; }
+  dialog.session-booking-dialog, dialog.profile-dialog, dialog.composer-dialog,
+  dialog.meridian-notification-dialog, dialog.account-delete-dialog {
+    width: calc(100vw - 16px); max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 20px); margin: auto; overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .booking-dialog-head { padding: 16px 14px 12px; }
+  .booking-dialog-content { padding: 0 14px 16px; }
+  dialog.profile-dialog { width: calc(100vw - 12px); max-width: calc(100vw - 12px); }
+  .meridian-video-dialog[open] {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
+    max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0;
+  }
+  .meridian-video-head, .meridian-video-controls { flex-wrap: wrap; padding: 10px 12px; }
+  .meridian-video-controls .btn { flex: 1 1 120px; }
+  footer .wrap { width: calc(100% - 24px); padding-block: 18px; }
+}
+@media (max-width: 420px) {
+  .hero h1, [data-v] > .wrap > h1 { font-size: clamp(30px, 9vw, 40px); }
+  .box, .card, .plan, .post, .composer { padding: 14px; }
+  .social-feed-title { align-items: flex-start; }
+  .social-feed-title .btn { flex: 0 0 auto; }
+  .schedule-slots { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .session-chat-report-panel form { grid-template-columns: 1fr; }
+  .tabbar a { font-size: 10px; }
+}
 </style>
   </head>
   <body>
