@@ -79,22 +79,47 @@ function meridianContactWarning(value) {
   if (user && supabaseClient) supabaseClient.from("reports").insert({ reporter_id: user.id, reported_user_id: user.id, reason: "contact_info", details: "Meridian safety filter blocked content containing possible private contact information.", status: "new" });
   return true;
 }
+var pendingMeridianReport = null;
+async function insertMeridianReport(target, reason, details) {
+  return await supabaseClient.from("reports").insert({ reporter_id: user.id, reported_user_id: target.userId || null, post_id: target.postId || null, doubt_id: target.doubtId || null, reason: reason, details: details || null, status: "new" });
+}
 async function submitMeridianReport(target) {
   if (!user) { openSign(); return; }
-  var reason = target.reason;
-  if (!reason) {
-    var answer = window.prompt("What should Meridian review?\n1 — Harassment or bullying\n2 — Contact details or privacy\n3 — Unsafe or inappropriate content\n4 — Spam or something else");
-    if (answer === null) return;
-    var labels = { "1": "harassment", "2": "privacy", "3": "unsafe_content", "4": "other" };
-    reason = labels[answer.trim()];
-    if (!reason) { window.alert("Choose 1, 2, 3, or 4."); return; }
-  }
-  var result = await supabaseClient.from("reports").insert({ reporter_id: user.id, reported_user_id: target.userId || null, post_id: target.postId || null, doubt_id: target.doubtId || null, reason: reason, details: target.details || null, status: "new" });
-  if (!target.silent) {
-    if (result.error) window.alert(authErrorText(result.error)); else window.alert("Thanks. Your report was sent privately to the Meridian review team.");
-  }
-  return result;
+  if (target.reason) return await insertMeridianReport(target, target.reason, target.details);
+  var dialog = document.getElementById("meridianReportDialog");
+  var form = document.getElementById("meridianReportForm");
+  var status = document.getElementById("meridianReportStatus");
+  var submit = document.getElementById("meridianReportSubmit");
+  if (pendingMeridianReport) return;
+  form.reset(); status.textContent = ""; submit.disabled = false; submit.textContent = "Send report";
+  dialog.showModal();
+  return await new Promise(function (resolve) { pendingMeridianReport = { target: target, resolve: resolve }; });
 }
+document.getElementById("meridianReportForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  if (!pendingMeridianReport || !user) return;
+  var reason = document.getElementById("meridianReportReason").value;
+  var details = document.getElementById("meridianReportDetails").value.trim();
+  var status = document.getElementById("meridianReportStatus");
+  var submit = document.getElementById("meridianReportSubmit");
+  submit.disabled = true; status.textContent = "Sending privately to the Safety team…";
+  var reportDetails = [pendingMeridianReport.target.details, details].filter(Boolean).join(" — ");
+  var result = await insertMeridianReport(pendingMeridianReport.target, reason, reportDetails);
+  if (result.error) { submit.disabled = false; status.textContent = authErrorText(result.error); return; }
+  var resolve = pendingMeridianReport.resolve; pendingMeridianReport = null;
+  status.textContent = "Report received. The Safety team will review it and decide whether any action is needed. A report alone does not automatically penalize or block anyone.";
+  submit.textContent = "Report received";
+  resolve(result);
+});
+function closeMeridianReportDialog() {
+  if (pendingMeridianReport) { pendingMeridianReport.resolve(null); pendingMeridianReport = null; }
+  document.getElementById("meridianReportDialog").close();
+}
+document.getElementById("meridianReportCancel").addEventListener("click", closeMeridianReportDialog);
+document.getElementById("meridianReportCancelText").addEventListener("click", closeMeridianReportDialog);
+document.getElementById("meridianReportDialog").addEventListener("cancel", function () {
+  if (pendingMeridianReport) { pendingMeridianReport.resolve(null); pendingMeridianReport = null; }
+});
 function drawChips() {
   var academicAreas = ["Maths", "Physics", "Chemistry", "Biology", "JEE", "NEET", "Computer Science", "English", "History", "Accountancy", "Economics", "Other exams"];
   var activityAreas = ["Debate", "MUN", "Public speaking", "Robotics", "Coding", "Olympiads", "Music", "Art", "Theater", "Sports", "Startups", "Chess", "Writing", "Study skills", "Time management", "College and career guidance"];
