@@ -1,5 +1,37 @@
 # Changelog
 
+## [2.8.0](https://github.com/connect-peer/Meridian/compare/v2.7.0...v2.8.0) (2026-12-04)
+
+
+### Features
+
+* added algorithm ([832c919](https://github.com/connect-peer/Meridian/commit/832c9197be1ec9bd2edc539dd9d07af127d7ca6a))
+* added guardian emails. ([1a234cb](https://github.com/connect-peer/Meridian/commit/1a234cb56ee84d154fd2a1de9d9dcfb674a0265b))
+* removed safety ([171a14f](https://github.com/connect-peer/Meridian/commit/171a14f453668eed67cc6bb3b643cb8ac51d273d))
+* report and block button in chat ([51cc09f](https://github.com/connect-peer/Meridian/commit/51cc09feca65bad0cdb793067a1e6547464536ce))
+
+
+### Bug Fixes
+
+* accept ([91057c3](https://github.com/connect-peer/Meridian/commit/91057c3081a600473358e7121cc66a8cc288ac8b))
+* booking ([7a751a2](https://github.com/connect-peer/Meridian/commit/7a751a2fa73602ea33c6289a0d6cb1c4a42b52c2))
+* booking ([f0a9664](https://github.com/connect-peer/Meridian/commit/f0a9664f43d8198c1768c97a411ea1e0dea2dd69))
+* booking verification ([b0cfbd9](https://github.com/connect-peer/Meridian/commit/b0cfbd9fddfd9a4af84299ec3312262b2802a5bc))
+* edge function ([c4f8d7b](https://github.com/connect-peer/Meridian/commit/c4f8d7b82e180148d98e2cfbdeac2be267093af1))
+* email ([1bb74b9](https://github.com/connect-peer/Meridian/commit/1bb74b9d936852c834fde755718cd2131efa6844))
+* error in profile ([84955fb](https://github.com/connect-peer/Meridian/commit/84955fb5f692967fc6ce16a044f29d99bf279477))
+* mark completed ([76ae440](https://github.com/connect-peer/Meridian/commit/76ae440288507a19bdbe60bb24fa0cdedcd58791))
+* mobile ui ([c80eb18](https://github.com/connect-peer/Meridian/commit/c80eb1812584c5d2392852704e04a3bbf50befbc))
+* mobile ui ([d2be7d5](https://github.com/connect-peer/Meridian/commit/d2be7d526a353043ddda74fe993e47d5a008e6ec))
+* notification ([af0ea03](https://github.com/connect-peer/Meridian/commit/af0ea037a2e82b2c647bf18ef776b8db6a1574cc))
+* popup ([5dc4c59](https://github.com/connect-peer/Meridian/commit/5dc4c59527d38c12914ab0a32a2e90f66bbf02af))
+* secure payment webhook processing ([b9aafd4](https://github.com/connect-peer/Meridian/commit/b9aafd452ac706be754d13f6e569b113bf2d1a79))
+* subject categories in doubts ([58aca0a](https://github.com/connect-peer/Meridian/commit/58aca0a17be20ee2b52038cfee720e3fb73b4f62))
+* ui ([e9c9d5b](https://github.com/connect-peer/Meridian/commit/e9c9d5b56e900ed8229a7e717b03d998b1b57929))
+* ui ([d28d822](https://github.com/connect-peer/Meridian/commit/d28d82270fcda7a0a6e522d1bbe0e1d15cb798ad))
+* ui ([038c472](https://github.com/connect-peer/Meridian/commit/038c4725710ac5e7f846604d4995a48fac953ddb))
+* ui ([7ef37b9](https://github.com/connect-peer/Meridian/commit/7ef37b94adb439fdc81769d8d446a265e426bc76))
+
 ## [2.7.0](https://github.com/connect-peer/Meridian/compare/v2.6.0...v2.7.0) (2026-12-02)
 
 
