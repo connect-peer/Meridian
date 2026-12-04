@@ -1397,7 +1397,7 @@ function openOnboarding(changeRole) {
     if (needsLearnerGoals) {
       var guidanceSave = await supabaseClient.from("learner_guidance_profiles").upsert({ user_id: user.id, ...guidance }, { onConflict: "user_id" });
       if (guidanceSave.error) {
-        message.textContent = authErrorText(guidanceSave.error) + " — run supabase_meridian_safety_moderation.sql in Supabase SQL Editor first.";
+        message.textContent = authErrorText(guidanceSave.error) + " — run supabase/manual-sql/supabase_meridian_safety_moderation.sql in Supabase SQL Editor first.";
         saveButton.disabled = false; saveButton.textContent = "Continue"; return;
       }
       user.guidance = guidance;
