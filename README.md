@@ -4,7 +4,7 @@ Meridian helps learners find their bearings with practical guidance from someone
 
 ## Run and deploy
 
-Open the project with a local static web server while developing. Google sign-in does not work from `file://` URLs. Publish the repository through its existing GitHub Pages workflow; no framework or build step is required.
+Open the project with a local static web server while developing. Google sign-in does not work from `file://` URLs. Publish the repository through its existing GitHub Pages workflow; no framework or build step is required. The Supabase CLI package files are kept in `tools/supabase-cli/`. From the repository root, install them with `npm ci --prefix tools/supabase-cli`; in PowerShell, run the CLI with `.\tools\supabase-cli\node_modules\.bin\supabase.cmd`.
 
 `supabase-config.js` contains only the public Supabase URL and publishable key. Never place service-role, payment, mail-provider, or video-provider secrets in browser files.
 
@@ -44,7 +44,7 @@ Admin access enables the app's review queues and moderation/settlement tools. It
 - Achievement evidence and school verification files remain private. Only reviewer-approved, redacted achievement summaries and optional reviewed copies appear on public Senior profiles.
 - The Meridian live call is a private two-person 100ms room, opens five minutes before its scheduled 30-minute slot, and is configured without recording. Participants start with camera and microphone off.
 - Payments are authorized during checkout and captured only when the Senior accepts. A cancellation after capture requests a refund; completed calls are recorded in the configured commission and Senior share ledger. Payouts are manual and shown in the Senior dashboard and reviewer ledger.
-- The current release metadata is in `version.json`; release automation uses Conventional Commits and release-please. Do not hand-edit the version during ordinary feature work.
+- The current release metadata is in `config/version.json`; release automation uses Conventional Commits and release-please. Do not hand-edit the version during ordinary feature work.
 
 ## External launch requirements
 
@@ -78,7 +78,7 @@ Permanent account deletion uses `supabase/manual-sql/meridian_account_deletion.s
 - `index.html`: Meridian pages, styles, navigation, and dialogs.
 - `app.js`: frontend behavior and Supabase calls.
 - `supabase-config.js`: browser-safe Supabase configuration only.
-- `version.json`, `.release-please-manifest.json`, `.github/workflows/`: release metadata and automation.
+- `config/` and `.github/release-please/`: application and release configuration.
 - `supabase/manual-sql/`: one-time Supabase SQL setup and maintenance scripts.
 - `supabase/migrations/`: ordered database migrations for later product changes.
 - `supabase/manual-sql/meridian_account_deletion.sql`: secure, self-only database cleanup used before permanent Auth deletion.
