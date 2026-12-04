@@ -2526,6 +2526,34 @@ dialog.session-chat-dialog[open] {
   .session-chat-form { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
   .session-chat-tools input[type="file"] { flex-basis: min(100%, 260px); }
 }
+/* Keep the booked chat edge-to-edge; later dialog styles must not add margins. */
+dialog.session-chat-dialog[open] {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.session-chat-shell { width: 100%; height: 100%; min-height: 0; max-height: none; }
+.session-chat-report-panel { flex: 0 0 auto; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.session-chat-report-panel[hidden] { display: none; }
+.session-chat-report-panel form { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(220px, 2fr); align-items: end; gap: 8px 12px; }
+.session-chat-report-panel label { color: var(--muted); font-size: 12px; }
+.session-chat-report-panel select, .session-chat-report-panel textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 0; padding: 8px; background: var(--bg); color: var(--ink); font: inherit; }
+.session-chat-report-panel textarea { min-height: 40px; max-height: 90px; resize: vertical; }
+.session-chat-report-panel p { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.session-chat-report-actions { display: flex; gap: 8px; justify-content: end; grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .session-chat-report-panel { padding: 10px 12px; }
+  .session-chat-report-panel form { grid-template-columns: 1fr; }
+  .session-chat-report-actions { grid-column: 1; grid-row: auto; }
+}
 </style>
   </head>
   <body>
@@ -2785,7 +2813,18 @@ dialog.session-chat-dialog[open] {
     <dialog id="sessionChatDialog" class="session-chat-dialog" aria-labelledby="sessionChatTitle">
       <div class="session-chat-shell">
         <header class="session-chat-head"><div><h2 id="sessionChatTitle">Booked session chat</h2><p id="sessionChatSubtitle"></p></div><button class="session-chat-close" id="sessionChatClose" type="button" aria-label="Close chat">×</button></header>
-        <div class="session-chat-session-bar"><div id="sessionChatParticipant" class="session-chat-participant"></div><div class="session-chat-session-meta"><b id="sessionChatTimeRemaining">Session time</b><button class="btn ghost session-chat-cancel" id="sessionChatCancel" type="button">Cancel session</button></div></div>
+        <div class="session-chat-session-bar"><div id="sessionChatParticipant" class="session-chat-participant"></div><div class="session-chat-session-meta"><b id="sessionChatTimeRemaining">Session time</b><button class="btn ghost" id="sessionChatReportToggle" type="button">Report</button><button class="btn ghost session-chat-cancel" id="sessionChatCancel" type="button">Cancel session</button></div></div>
+        <section class="session-chat-report-panel" id="sessionChatReportPanel" hidden aria-label="Report this session">
+          <form id="sessionChatReportForm">
+            <label for="sessionChatReportReason">What should the Safety team review?</label>
+            <select id="sessionChatReportReason" required><option value="harassment">Harassment or bullying</option><option value="privacy">Contact details or privacy</option><option value="unsafe_content">Unsafe or inappropriate content</option><option value="other">Something else</option></select>
+            <label for="sessionChatReportDetails">Details (optional)</label>
+            <textarea id="sessionChatReportDetails" maxlength="1000" placeholder="Share what happened and when."></textarea>
+            <p class="muted">A report asks for a review. The Safety team decides what action, if any, is appropriate.</p>
+            <div class="session-chat-report-actions"><button class="btn ghost" id="sessionChatReportCancel" type="button">Cancel</button><button class="btn" id="sessionChatReportSubmit" type="submit">Send report</button></div>
+            <p class="session-chat-status" id="sessionChatReportStatus" role="status" aria-live="polite"></p>
+          </form>
+        </section>
         <p class="session-chat-state" id="sessionChatState" role="status"></p>
         <div class="session-chat-messages" id="sessionChatMessages" aria-live="polite"><div class="community-empty">Loading messages…</div></div>
         <form class="session-chat-form" id="sessionChatForm"><textarea id="sessionChatText" maxlength="2000" placeholder="Message about the study topic…" aria-label="Write a message"></textarea><div class="session-chat-tools"><input id="sessionChatFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="Attach a study file"><button class="btn" id="sessionChatSend" type="submit">Send</button></div><p class="session-chat-status" id="sessionChatStatus" role="status"></p><p class="muted" style="font-size:12px;margin:4px 0 0">JPG, PNG, WebP, or PDF · up to 10 MB.</p></form>

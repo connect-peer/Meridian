@@ -81,13 +81,19 @@ function meridianContactWarning(value) {
 }
 async function submitMeridianReport(target) {
   if (!user) { openSign(); return; }
-  var reason = window.prompt("What should Meridian review?\n1 — Harassment or bullying\n2 — Contact details or privacy\n3 — Unsafe or inappropriate content\n4 — Spam or something else");
-  if (reason === null) return;
-  var labels = { "1": "harassment", "2": "privacy", "3": "unsafe_content", "4": "other" };
-  reason = labels[reason.trim()];
-  if (!reason) { window.alert("Choose 1, 2, 3, or 4."); return; }
+  var reason = target.reason;
+  if (!reason) {
+    var answer = window.prompt("What should Meridian review?\n1 — Harassment or bullying\n2 — Contact details or privacy\n3 — Unsafe or inappropriate content\n4 — Spam or something else");
+    if (answer === null) return;
+    var labels = { "1": "harassment", "2": "privacy", "3": "unsafe_content", "4": "other" };
+    reason = labels[answer.trim()];
+    if (!reason) { window.alert("Choose 1, 2, 3, or 4."); return; }
+  }
   var result = await supabaseClient.from("reports").insert({ reporter_id: user.id, reported_user_id: target.userId || null, post_id: target.postId || null, doubt_id: target.doubtId || null, reason: reason, details: target.details || null, status: "new" });
-  if (result.error) window.alert(authErrorText(result.error)); else window.alert("Thanks. Your report was sent privately to the Meridian review team.");
+  if (!target.silent) {
+    if (result.error) window.alert(authErrorText(result.error)); else window.alert("Thanks. Your report was sent privately to the Meridian review team.");
+  }
+  return result;
 }
 function drawChips() {
   var academicAreas = ["Maths", "Physics", "Chemistry", "Biology", "JEE", "NEET", "Computer Science", "English", "History", "Accountancy", "Economics", "Other exams"];
@@ -2263,6 +2269,38 @@ function updateSessionChatComposer() {
   if (cancel) { cancel.hidden = !["pending", "confirmed"].includes(activeChatSession.status) || now >= start; cancel.disabled = sessionChatBusy; }
   var close = document.getElementById("sessionChatClose"); if (close) close.disabled = sessionChatBusy;
 }
+document.getElementById("sessionChatReportToggle").addEventListener("click", function () {
+  var panel = document.getElementById("sessionChatReportPanel");
+  if (!panel) return;
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) document.getElementById("sessionChatReportReason").focus();
+});
+document.getElementById("sessionChatReportCancel").addEventListener("click", function () {
+  var panel = document.getElementById("sessionChatReportPanel");
+  panel.hidden = true;
+  document.getElementById("sessionChatReportStatus").textContent = "";
+});
+document.getElementById("sessionChatReportForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+  if (!activeChatSession || !user || sessionChatBusy) return;
+  var isMentor = activeChatSession.mentor_id === user.id;
+  var peerId = isMentor ? activeChatSession.learner_id : activeChatSession.mentor_id;
+  var reason = document.getElementById("sessionChatReportReason").value;
+  var details = document.getElementById("sessionChatReportDetails").value.trim();
+  var status = document.getElementById("sessionChatReportStatus");
+  var submit = document.getElementById("sessionChatReportSubmit");
+  status.textContent = "Sending privately to the Safety team…";
+  submit.disabled = true;
+  var result = await submitMeridianReport({ userId: peerId, reason: reason, details: "Bearings session " + activeChatSession.id + (details ? " — " + details : ""), silent: true });
+  submit.disabled = false;
+  if (!result || result.error) {
+    status.textContent = result && result.error ? authErrorText(result.error) : "Sign in again, then try sending the report.";
+    return;
+  }
+  this.reset();
+  status.textContent = "Report received. The Safety team will review it and decide whether any action is needed. A report alone does not automatically penalize or block anyone.";
+  document.getElementById("sessionChatReportToggle").textContent = "Report sent";
+});
 function sessionChatTime(value) {
   return new Intl.DateTimeFormat(undefined, { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
@@ -2284,6 +2322,10 @@ async function openSessionChat(sessionId) {
   var isMentor = row.mentor_id === user.id, peer = relationRow(isMentor ? row.learner : row.mentor);
   title.textContent = "Chat with " + (peer.display_name || (isMentor ? "Learner" : "Mentor"));
   subtitle.textContent = "Booked 30-minute session · " + sessionChatTime(row.starts_at) + " (India time)";
+  document.getElementById("sessionChatReportPanel").hidden = true;
+  document.getElementById("sessionChatReportForm").reset();
+  document.getElementById("sessionChatReportStatus").textContent = "";
+  document.getElementById("sessionChatReportToggle").textContent = "Report";
   updateSessionChatComposer();
   if (!dialog.open) dialog.showModal();
   await loadSessionChatMessages();
