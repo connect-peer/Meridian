@@ -599,6 +599,15 @@ async function loadMeridianMatches() {
 
 drawChips();
 draw();
+var mobileFilterToggle = document.getElementById("mobileFilterToggle");
+if (mobileFilterToggle) mobileFilterToggle.addEventListener("click", function () {
+  var filters = document.getElementById("mobileDiscoveryFilters");
+  var open = !filters.classList.contains("is-open");
+  filters.classList.toggle("is-open", open);
+  mobileFilterToggle.setAttribute("aria-expanded", String(open));
+  mobileFilterToggle.querySelector("span:first-child").textContent = open ? "Close filters" : "Filters";
+  mobileFilterToggle.querySelector(".mobile-filter-indicator").textContent = open ? "−" : "＋";
+});
 
 var dlg = document.getElementById("dlg"),
   dbody = document.getElementById("dbody");

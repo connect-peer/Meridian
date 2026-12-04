@@ -2566,10 +2566,12 @@ dialog.session-chat-dialog[open] {
 .meridian-report-card footer { display: flex; justify-content: flex-end; gap: 10px; margin: 0; padding: 0; border: 0; }
 .meridian-report-card .session-chat-status { min-height: 20px; color: var(--brand); }
 @media (max-width: 560px) { .meridian-report-card { padding: 16px; } }
+.mobile-filter-toggle, .mobile-filter-indicator { display: none; }
+.mobile-discovery-filters { display: contents; }
 /* Phone layout: prioritize readable content, reachable navigation, and wrapped actions. */
 @media (max-width: 760px) {
   html, body { max-width: 100%; overflow-x: clip; }
-  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); background-attachment: scroll; }
   header { position: sticky; top: 0; z-index: 60; }
   header .wrap { min-height: 56px; padding: 7px 12px; gap: 8px; }
   header .logo { min-width: 0; gap: 7px; }
@@ -2578,6 +2580,14 @@ dialog.session-chat-dialog[open] {
   header nav { min-width: 0; }
   header nav #gsign, header nav #meridianNotificationBell { min-width: 42px; min-height: 42px; }
   .wrap, .hero, .social-home, [data-v] > .wrap { width: calc(100% - 24px); max-width: 100%; }
+  .wrap[data-v="home"] > h1 { max-width: 15ch; margin-top: 16px; font-size: clamp(32px, 9vw, 40px); line-height: 1.08; }
+  .wrap[data-v="home"] > p { max-width: 46ch; margin-bottom: 14px; font-size: 15px; line-height: 1.5; }
+  .mobile-filter-toggle { display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: space-between; margin: 12px 0 8px; padding: 10px 12px; border: 1px solid var(--line); background: #101010; color: var(--ink); font: 650 14px Inter, Arial, sans-serif; text-align: left; cursor: pointer; }
+  .mobile-filter-indicator { display: inline; color: var(--brand); font-size: 20px; line-height: 1; }
+  .mobile-discovery-filters:not(.is-open) { display: none; }
+  .mobile-discovery-filters.is-open { display: grid; gap: 10px; }
+  .mobile-discovery-filters .location-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mobile-discovery-filters #chips.chips { margin: 0; }
   .app-layout, #top, [data-v] { min-width: 0; }
   .tabbar {
     display: flex; position: fixed; inset: auto 0 0; z-index: 100;
@@ -2636,6 +2646,34 @@ dialog.session-chat-dialog[open] {
   .schedule-slots { grid-template-columns: 1fr 1fr; gap: 6px; }
   .session-chat-report-panel form { grid-template-columns: 1fr; }
   .tabbar a { font-size: 10px; }
+}
+/* Phone navigation is single-level: brand and account controls above, app tabs below. */
+@media (max-width: 760px) {
+  header nav > a.h[data-nav]:not([hidden]),
+  header nav > button.h,
+  header nav > #btnTutor { display: none !important; }
+  header nav { display: flex; justify-content: flex-end; gap: 6px; }
+  header nav #meridianNotificationBell {
+    display: inline-flex !important; flex: 0 0 40px; width: 40px; height: 40px;
+    min-width: 40px; min-height: 40px; margin: 0; border: 1px solid var(--line);
+    background: #080808 !important; color: var(--ink) !important;
+  }
+  header nav .account-menu-toggle { display: inline-flex !important; flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+  .mobile-filter-toggle { display: flex; }
+  .tabbar {
+    background: #050505 !important; background-image: none !important; opacity: 1 !important;
+    border: 0 !important; border-top: 2px solid #FFE94A !important; border-radius: 0 !important;
+    box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  .tabbar a {
+    display: inline-flex !important; align-items: center; justify-content: center;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important;
+    color: #B8B4AA !important; font-weight: 600;
+  }
+  .tabbar a[aria-current="page"] {
+    background: #050505 !important; color: #FFE94A !important;
+  }
+  .tabbar a[aria-current="page"]::after { bottom: 0; height: 3px; background: #FFE94A !important; }
 }
 </style>
   </head>
@@ -2716,16 +2754,14 @@ dialog.session-chat-dialog[open] {
             aria-label="Search Meridian Mentors"
           />
         </div>
-        <div class="location-filters" aria-label="Filter Meridian Mentors by location">
-          <select id="tutorStateFilter" aria-label="Filter by state"><option value="">Any state</option></select>
-          <select id="tutorCityFilter" aria-label="Filter by city"><option value="">Any city</option></select>
+        <button class="mobile-filter-toggle" id="mobileFilterToggle" type="button" aria-expanded="false" aria-controls="mobileDiscoveryFilters"><span>Filters</span><span class="mobile-filter-indicator" aria-hidden="true">＋</span></button>
+        <div class="mobile-discovery-filters" id="mobileDiscoveryFilters">
+          <div class="location-filters" aria-label="Filter Meridian Mentors by location">
+            <select id="tutorStateFilter" aria-label="Filter by state"><option value="">Any state</option></select>
+            <select id="tutorCityFilter" aria-label="Filter by city"><option value="">Any city</option></select>
+          </div>
+          <div class="chips" id="chips" role="group" aria-label="Filter by guidance area"></div>
         </div>
-        <div
-          class="chips"
-          id="chips"
-          role="group"
-          aria-label="Filter by guidance area"
-        ></div>
         <div class="quota"><span id="count"></span><span>Choose a Mentor and book a Bearings call</span></div>
         <div class="grid" id="grid"></div>
       </div>
@@ -2875,7 +2911,7 @@ dialog.session-chat-dialog[open] {
     </div>
 
     <nav class="tabbar" aria-label="Main">
-      <a data-nav="feed" href="#feed">Home</a
+      <a data-nav="feed" href="#feed">Feed</a
       ><a data-workspace-nav="learner" data-nav="home" href="#home">Find</a
       ><a class="tutor-only" data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden>Dashboard</a
       ><a data-nav="sessions" href="#sessions">Calls</a
