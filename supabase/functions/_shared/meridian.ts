@@ -1,7 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 export const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("MERIDIAN_ALLOWED_ORIGIN") || "*",
+  // Meridian is currently hosted on GitHub Pages. Keep local/staging overrides
+  // explicit rather than allowing every website to call authenticated APIs.
+  "Access-Control-Allow-Origin": Deno.env.get("MERIDIAN_ALLOWED_ORIGIN") || "https://connect-peer.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };

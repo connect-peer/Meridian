@@ -8,42 +8,27 @@ Deno.serve(async (req) => {
     if (!secret || !signature || !eventId) return json(401, { error: "Webhook authentication is missing." });
     if (!safeEqual(await hmacHex(secret, raw), signature.toLowerCase())) return json(401, { error: "Webhook signature is invalid." });
     const body = JSON.parse(raw), eventName = String(body.event || ""), db = adminClient();
-    const duplicate = await db.from("meridian_payment_webhook_events").select("event_id").eq("event_id", eventId).maybeSingle();
-    if (duplicate.data) return json(200, { received: true, duplicate: true });
+    let orderId: string | null = null, paymentId: string | null = null, amountPaise: number | null = null, providerStatus: string | null = null;
+    let refundPaymentId: string | null = null;
     if (eventName === "payment.authorized" || eventName === "payment.captured") {
       const payment = body.payload?.payment?.entity;
       if (!payment || typeof payment.id !== "string" || typeof payment.order_id !== "string") return json(400, { error: "Payment event is incomplete." });
-      const { data: session, error } = await db.from("peer_sessions").select("id,status,payment_status,price_inr,razorpay_order_id,razorpay_payment_id").eq("razorpay_order_id", payment.order_id).maybeSingle();
-      if (error) throw error;
-      if (session && (!session.razorpay_payment_id || session.razorpay_payment_id === payment.id) && Number(payment.amount) === Math.round(Number(session.price_inr) * 100)) {
-        const captured = eventName === "payment.captured" || payment.status === "captured";
-        const terminal = ["declined", "cancelled"].includes(session.status);
-        const next = captured
-          ? (terminal ? (["refund_pending", "refunded"].includes(session.payment_status) ? session.payment_status : session.payment_status === "voided" ? "refund_pending" : "captured") : "captured")
-          : (terminal ? session.payment_status : "held");
-        const saved = await db.from("peer_sessions").update({ razorpay_payment_id: payment.id, payment_status: next }).eq("id", session.id);
-        if (saved.error) throw saved.error;
-        if (captured && terminal && next === "captured") {
-          const flagged = await db.from("peer_sessions").update({ payment_status: "refund_pending" }).eq("id", session.id).eq("payment_status", "captured");
-          if (flagged.error) throw flagged.error;
-        }
-        if (captured && terminal) await db.from("meridian_session_financials").update({ payout_status: "refund_pending", updated_at: new Date().toISOString() }).eq("session_id", session.id);
-        else if (captured) await db.from("meridian_session_financials").update({ payout_status: "captured", updated_at: new Date().toISOString() }).eq("session_id", session.id);
-      }
+      const parsedAmount = Number(payment.amount);
+      if (!Number.isSafeInteger(parsedAmount) || parsedAmount < 0) return json(400, { error: "Payment event amount is invalid." });
+      orderId = payment.order_id; paymentId = payment.id; amountPaise = parsedAmount; providerStatus = String(payment.status || "");
     } else if (eventName === "refund.processed") {
       const refund = body.payload?.refund?.entity;
-      const paymentId = String(refund?.payment_id || "");
-      if (paymentId) {
-        const { data: session } = await db.from("peer_sessions").select("id,payment_status").eq("razorpay_payment_id", paymentId).maybeSingle();
-        if (session && session.payment_status === "refund_pending") {
-          const updated = await db.from("peer_sessions").update({ payment_status: "refunded" }).eq("id", session.id).eq("payment_status", "refund_pending");
-          if (updated.error) throw updated.error;
-          await db.from("meridian_session_financials").update({ payout_status: "refunded", updated_at: new Date().toISOString() }).eq("session_id", session.id);
-        }
-      }
+      refundPaymentId = typeof refund?.payment_id === "string" ? refund.payment_id : null;
     }
-    const recorded = await db.from("meridian_payment_webhook_events").insert({ event_id: eventId, event_name: eventName });
-    if (recorded.error && recorded.error.code !== "23505") throw recorded.error;
-    return json(200, { received: true });
-  } catch (error) { return json(500, { error: error instanceof Error ? error.message : "Could not process webhook." }); }
+    // Claiming the event and applying its database changes happen in one
+    // transaction in PostgreSQL. A retry after a failed update can then safely
+    // try again, and concurrent duplicate deliveries cannot double-apply it.
+    const { data: processed, error } = await db.rpc("meridian_process_payment_webhook", {
+      p_event_id: eventId, p_event_name: eventName, p_order_id: orderId,
+      p_payment_id: paymentId, p_amount_paise: amountPaise,
+      p_provider_status: providerStatus, p_refund_payment_id: refundPaymentId,
+    });
+    if (error) throw error;
+    return json(200, { received: true, ...(processed === false ? { duplicate: true } : {}) });
+  } catch (error) { console.error("Razorpay webhook processing failed.", error); return json(500, { error: "Could not process webhook." }); }
 });
