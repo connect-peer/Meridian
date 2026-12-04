@@ -1,4 +1,4 @@
-import { adminClient, caller, handleOptions, json, signedJwt } from "../_shared/meridian.ts";
+import { adminClient, caller, handleOptions, json, safeFailure, signedJwt } from "../_shared/meridian.ts";
 
 async function managementToken(accessKey: string, secret: string) {
   const now = Math.floor(Date.now() / 1000);
@@ -35,5 +35,5 @@ Deno.serve(async (req) => {
       }
     }
     return json(200, { roomId });
-  } catch (error) { return json(400, { error: error instanceof Error ? error.message : "Could not open the call." }); }
+  } catch (error) { return safeFailure(error, "Video room creation", "Could not open the call. Please try again shortly."); }
 });

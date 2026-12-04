@@ -12,6 +12,15 @@ export function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
+export function safeFailure(error: unknown, operation: string, message: string) {
+  const detail = error instanceof Error ? error.message : "";
+  if (detail === "Sign in to continue." || detail === "Your sign-in has expired. Sign in again.") {
+    return json(401, { error: detail });
+  }
+  console.error(`${operation} failed`, error instanceof Error ? error.name : "UnknownError");
+  return json(500, { error: message });
+}
+
 export function adminClient() {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false, autoRefreshToken: false },

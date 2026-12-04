@@ -30,5 +30,5 @@ Deno.serve(async (req) => {
     });
     if (error) throw error;
     return json(200, { received: true, ...(processed === false ? { duplicate: true } : {}) });
-  } catch (error) { console.error("Razorpay webhook processing failed.", error); return json(500, { error: "Could not process webhook." }); }
+  } catch (error) { console.error("Razorpay webhook processing failed.", error instanceof Error ? error.name : "UnknownError"); return json(500, { error: "Could not process webhook." }); }
 });

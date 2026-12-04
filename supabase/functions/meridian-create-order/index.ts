@@ -1,4 +1,4 @@
-import { adminClient, basicRazorpay, caller, handleOptions, json, razorpay } from "../_shared/meridian.ts";
+import { adminClient, basicRazorpay, caller, handleOptions, json, razorpay, safeFailure } from "../_shared/meridian.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req); if (options) return options;
@@ -19,8 +19,9 @@ Deno.serve(async (req) => {
     });
     const orderId = String(order.id || "");
     if (!orderId) throw new Error("Payment provider did not return an order.");
-    const saved = await db.from("peer_sessions").update({ razorpay_order_id: orderId }).eq("id", session.id).eq("learner_id", user.id).eq("status", "pending");
+    const saved = await db.from("peer_sessions").update({ razorpay_order_id: orderId }).eq("id", session.id).eq("learner_id", user.id).eq("status", "pending").eq("payment_status", "checkout_pending").is("razorpay_order_id", null).select("id").maybeSingle();
     if (saved.error) throw saved.error;
+    if (!saved.data) return json(409, { error: "This booking changed while checkout was starting. Refresh the booking and try again." });
     return json(200, { keyId: key.keyId, orderId, amount: Math.round(Number(session.price_inr) * 100), currency: "INR" });
-  } catch (error) { return json(400, { error: error instanceof Error ? error.message : "Could not start secure checkout." }); }
+  } catch (error) { return safeFailure(error, "Checkout order creation", "Could not start secure checkout. Please try again."); }
 });

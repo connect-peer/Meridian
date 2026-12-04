@@ -1,4 +1,4 @@
-import { adminClient, caller, handleOptions, json } from "../_shared/meridian.ts";
+import { adminClient, caller, handleOptions, json, safeFailure } from "../_shared/meridian.ts";
 
 type SessionRow = {
   session_id: string;
@@ -85,6 +85,6 @@ Deno.serve(async (req) => {
 
     return json(200, { ok: true });
   } catch (error) {
-    return json(400, { error: error instanceof Error ? error.message : "Could not delete this Meridian account." });
+    return safeFailure(error, "Account deletion", "Could not complete account deletion. Contact Meridian support before retrying.");
   }
 });

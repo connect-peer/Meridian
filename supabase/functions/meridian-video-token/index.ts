@@ -1,4 +1,4 @@
-import { adminClient, caller, handleOptions, json, signedJwt } from "../_shared/meridian.ts";
+import { adminClient, caller, handleOptions, json, safeFailure, signedJwt } from "../_shared/meridian.ts";
 
 Deno.serve(async (req) => {
   const options = handleOptions(req); if (options) return options;
@@ -16,5 +16,5 @@ Deno.serve(async (req) => {
     const issued = Math.floor(now / 1000), role = Deno.env.get("MERIDIAN_100MS_ROLE") || "peer";
     const token = await signedJwt(appSecret, { access_key: accessKey, room_id: session.video_room_id, user_id: user.id, role, type: "app", version: 2, jti: crypto.randomUUID(), iat: issued, nbf: issued, exp: Math.min(issued + 40 * 60, Math.floor(end / 1000)) });
     return json(200, { authToken: token, userName: user.user_metadata?.display_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Meridian member" });
-  } catch (error) { return json(400, { error: error instanceof Error ? error.message : "Could not authorize the video call." }); }
+  } catch (error) { return safeFailure(error, "Video token authorization", "Could not authorize the video call. Please try again shortly."); }
 });

@@ -1,4 +1,4 @@
-import { adminClient, caller, handleOptions, json } from "../_shared/meridian.ts";
+import { adminClient, caller, handleOptions, json, safeFailure } from "../_shared/meridian.ts";
 
 type ConsentRequest = {
   status?: string;
@@ -81,7 +81,8 @@ Deno.serve(async (req) => {
       });
       if (error) {
         if (error.code === "53300") return json(429, { error: "Too many requests. Please wait before sending another guardian email." });
-        return json(400, { error: error.message || "Guardian email could not be prepared." });
+        console.error("Guardian consent request failed", error.code || "DatabaseError");
+        return json(500, { error: "Guardian email could not be prepared. Please try again shortly." });
       }
       const consentRequest = data as ConsentRequest;
       if (consentRequest.status === "confirmed") return json(200, { ok: true, status: "confirmed" });
@@ -149,8 +150,6 @@ Deno.serve(async (req) => {
 
     return json(400, { error: "Choose a valid guardian consent action." });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Guardian consent could not be processed.";
-    if (message === "Sign in to continue.") return json(401, { error: message });
-    return json(400, { error: message });
+    return safeFailure(error, "Guardian consent", "Could not process this guardian consent request. Please try again shortly.");
   }
 });
