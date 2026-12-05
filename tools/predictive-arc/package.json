@@ -1,0 +1,18 @@
+{
+  "name": "meridian-predictive-arc",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Isolated browser bundle for Meridian's ThreeUI Predictive Arc background",
+  "scripts": {
+    "build": "esbuild main.js --bundle --splitting --format=esm --minify --target=es2020 --outdir=../../assets/threeui-predictive-arc --entry-names=threeui-predictive-arc --chunk-names=chunk-[hash]"
+  },
+  "dependencies": {
+    "@designcodeio/threeui": "1.2.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "three": "0.165.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

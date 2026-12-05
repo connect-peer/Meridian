@@ -1,0 +1,23 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { PredictiveArcCanvas } from "@designcodeio/threeui/components/PredictiveArcCanvas";
+import "@designcodeio/threeui/style.css";
+
+const mount = document.getElementById("meridianPredictiveArc");
+
+if (mount) {
+  createRoot(mount).render(
+    React.createElement(
+      "div",
+      { className: "shader-frame" },
+      React.createElement(PredictiveArcCanvas, {
+        variant: "predictive",
+        mode: "dark",
+        speed: 1.0,
+        hue: 0,
+        saturation: 1.0,
+        brightness: 1.0,
+      }),
+    ),
+  );
+}

@@ -7,7 +7,9 @@
   margin:0 auto; padding:clamp(52px,8vh,104px) clamp(0px,3vw,44px) 84px; overflow:hidden; border-bottom:1px solid rgba(244,241,232,.24);
 }
 .signal-canvas,.signal-grid-glow { position:absolute; z-index:-2; inset:0; width:100%; height:100%; pointer-events:none; }
-.signal-canvas { opacity:.78; mix-blend-mode:screen; }
+.signal-canvas { opacity:.62; mix-blend-mode:screen; overflow:hidden; }
+.signal-canvas .shader-frame,.signal-canvas .threeui-background { position:absolute; inset:0; width:100%; height:100%; }
+.signal-canvas .threeui-background canvas { display:block; width:100%; height:100%; }
 .signal-grid-glow { z-index:-1; background:radial-gradient(ellipse at 72% 45%,rgba(255,233,74,.12),transparent 45%),linear-gradient(90deg,#0b0b0c 0%,rgba(11,11,12,.94) 30%,rgba(11,11,12,.34) 68%,rgba(11,11,12,.76) 100%); }
 .signal-copy { position:relative; z-index:2; max-width:740px; padding-block:34px; }
 .signal-eyebrow,.signal-visual-kicker,.signal-bottomline,.signal-proof { font-family:"DotGothic16","Space Mono",monospace; letter-spacing:.11em; }
@@ -61,7 +63,7 @@
 }
 @media (max-width:700px) {
   .meridian-signal-hero { display:flex; flex-direction:column; align-items:stretch; gap:22px; width:calc(100% - 24px); min-height:auto; padding:42px 0 65px; }
-  .signal-canvas { opacity:.56; }
+  .signal-canvas { opacity:.5; }
   .signal-grid-glow { background:linear-gradient(180deg,rgba(11,11,12,.48),rgba(11,11,12,.86) 54%,#0b0b0c 100%); }
   .signal-copy { padding:8px 4px 0; }
   .signal-eyebrow { margin-bottom:18px; font-size:9px; }
