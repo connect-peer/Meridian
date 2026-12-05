@@ -1811,12 +1811,12 @@ function paintRoleUI() {
   if (isTutor && (!isBoth || activeWorkspace === "mentor")) {
     if (title) title.textContent = "Your mentor workspace.";
     if (intro) intro.textContent = "Review bookings, help learners make progress, and manage your mentoring profile.";
-    if (actions) actions.innerHTML = '<a class="btn" href="#dashboard">Open mentor dashboard</a><a class="btn ghost" href="#settings">Mentor settings</a>';
+    if (actions) actions.innerHTML = '<a class="btn signal-primary" href="#dashboard">Open mentor dashboard <span aria-hidden="true">↗</span></a><a class="btn ghost" href="#settings">Mentor settings</a>';
     if (cards) cards.innerHTML = '<a href="#dashboard"><b>Bookings</b><span>Review learner requests and upcoming sessions.</span></a><a href="#doubts"><b>Guide learners</b><span>Share useful answers with the community.</span></a><a href="#sessions"><b>Sessions</b><span>Open booked chats and session details.</span></a>';
   } else {
     if (title) title.textContent = "Find a mentor who gets it.";
     if (intro) intro.textContent = "Meridian is a guidance network for learners. Find a Meridian Mentor who has been through your stage and get help with what comes next.";
-    if (actions) actions.innerHTML = '<a class="btn" href="#home">Find a mentor</a><a class="btn ghost" href="#doubts">Ask a question</a>';
+    if (actions) actions.innerHTML = '<a class="btn signal-primary" href="#q">Find a mentor <span aria-hidden="true">↗</span></a><a class="btn ghost" href="#doubts">Ask a question</a>';
     if (cards) cards.innerHTML = '<a href="#home"><b>Mentors</b><span>Find verified mentors by subject and location.</span></a><a href="#doubts"><b>Questions</b><span>Ask questions, upvote the best ones, and answer what you know.</span></a><a href="#pricing"><b>Pricing</b><span>Free for learners and mentors. Optional Blue Tick may come later.</span></a>';
   }
 }
