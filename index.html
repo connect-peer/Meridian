@@ -2676,8 +2676,8 @@ dialog.session-chat-dialog[open] {
   .tabbar a[aria-current="page"]::after { bottom: 0; height: 3px; background: #FFE94A !important; }
 }
 </style>
-    <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-storyscroll">
-    <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storyscroll">
+    <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-storychapters">
+    <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
     <link rel="stylesheet" href="assets/threeui-3d-paper/meridian-paper.css?v=0f64e6ba2d5f">
   </head>
   <body>
@@ -2715,11 +2715,21 @@ dialog.session-chat-dialog[open] {
           <div class="signal-bottomline" aria-hidden="true"><span>LEARN TOGETHER, MOVE FORWARD</span><span class="signal-bottom-rule"></span><span>MERIDIAN <b>↓</b></span></div>
         </section>
         <section class="public-how" aria-labelledby="publicHowTitle">
-          <div class="public-section-heading"><span class="community-kicker">A LITTLE HELP CHANGES A LOT</span><h2 id="publicHowTitle">Guidance that feels closer.</h2><p>Meridian brings peer support into one place, so the next step doesn’t have to feel like guesswork.</p></div>
-          <div class="public-feature-grid">
-            <article class="public-feature"><span>01 / FIND</span><h3>A Mentor who gets your stage</h3><p>Learn from verified students who have faced similar classes, goals, and decisions.</p></article>
-            <article class="public-feature"><span>02 / ASK</span><h3>Get unstuck together</h3><p>Ask a study question, share what you tried, and learn from your community.</p></article>
-            <article class="public-feature"><span>03 / GROW</span><h3>Move forward at your pace</h3><p>Build confidence through practical advice from people a few steps ahead.</p></article>
+          <div class="public-section-heading"><span class="community-kicker">A LITTLE HELP CHANGES A LOT</span><h2 id="publicHowTitle">A few steps can change the whole journey.</h2><p>Follow the path: find someone who understands, work through a question, and decide what comes next.</p></div>
+          <div class="public-story-layout">
+            <aside class="public-story-stage" data-story-step="1" aria-hidden="true">
+              <div class="public-story-stage-top"><span>MERIDIAN / YOUR JOURNEY</span><span>ONE STEP AT A TIME</span></div>
+              <div class="public-story-orbit public-story-orbit-outer"></div><div class="public-story-orbit public-story-orbit-inner"></div>
+              <div class="public-story-route"></div>
+              <div class="public-story-core"><img src="assets/brand/meridian-wordmark-white.svg" alt=""></div>
+              <span class="public-story-node public-story-node-one">FIND</span><span class="public-story-node public-story-node-two">ASK</span><span class="public-story-node public-story-node-three">GROW</span>
+              <div class="public-story-stage-caption"><span class="public-story-stage-count">01 / 03</span><b class="public-story-stage-label">FIND A GUIDE</b><span class="public-story-progress"><i></i></span></div>
+            </aside>
+            <div class="public-story-chapters">
+              <article class="public-feature is-current" data-story-chapter="0" data-story-label="FIND A GUIDE" aria-current="step"><span>01 / FIND</span><h3>A Mentor who gets your stage</h3><p>Learn from verified students who have faced similar classes, goals, and decisions.</p><small>Start where you are <b aria-hidden="true">↓</b></small></article>
+              <article class="public-feature" data-story-chapter="1" data-story-label="ASK TOGETHER"><span>02 / ASK</span><h3>Get unstuck together</h3><p>Ask a study question, share what you tried, and learn from your community.</p><small>Make sense of the hard part <b aria-hidden="true">↓</b></small></article>
+              <article class="public-feature" data-story-chapter="2" data-story-label="CHOOSE WHAT’S NEXT"><span>03 / GROW</span><h3>Move forward at your pace</h3><p>Build confidence through practical advice from people a few steps ahead.</p><small>Take your next step <b aria-hidden="true">↗</b></small></article>
+            </div>
           </div>
         </section>
         <section class="public-final-cta"><div><span class="community-kicker">YOUR NEXT STEP STARTS HERE</span><h2>Find your bearings.</h2></div><button class="btn signal-primary" type="button" data-auth-open="signup">Join Meridian <span aria-hidden="true">↗</span></button></section>
@@ -3030,6 +3040,6 @@ dialog.session-chat-dialog[open] {
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
     <script src="supabase-config.js"></script>
     <script src="app.js?v=3e137eee671e"></script>
-    <script src="assets/meridian-motion.js?v=20261206-storyscroll" defer></script>
+    <script src="assets/meridian-motion.js?v=20261206-storychapters" defer></script>
   </body>
 </html>

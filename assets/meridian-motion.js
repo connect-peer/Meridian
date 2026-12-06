@@ -5,7 +5,7 @@
 
   function revealTargets(root) {
     if (reduce || !root || !("IntersectionObserver" in window)) return;
-    root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.public-feature,.public-final-cta,.community-question,.card,.social-post,.session-row,.box").forEach((el) => {
+    root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.public-final-cta,.community-question,.card,.social-post,.session-row,.box").forEach((el) => {
       if (el.dataset.motionObserved) return;
       el.dataset.motionObserved = "1";
       el.classList.add("motion-target");
@@ -52,7 +52,12 @@
   const landing = document.getElementById("publicLanding");
   const storyHero = landing?.querySelector(".public-hero");
   const storyNext = landing?.querySelector(".public-how");
+  const storyStage = landing?.querySelector(".public-story-stage");
+  const storyStageCount = landing?.querySelector(".public-story-stage-count");
+  const storyStageLabel = landing?.querySelector(".public-story-stage-label");
+  const storyChapters = Array.from(landing?.querySelectorAll("[data-story-chapter]") || []);
   let storyFrame = 0;
+  let activeStoryIndex = -1;
   function updateStoryScroll() {
     storyFrame = 0;
     if (reduce || !landing || landing.hidden || !storyHero || !storyNext) return;
@@ -71,6 +76,32 @@
     landing.style.setProperty("--story-visual-opacity", (1 - heroProgress * (isSmallScreen ? 0.14 : 0.2)).toFixed(3));
     landing.style.setProperty("--story-heading-y", `${(1 - nextProgress) * 20}px`);
     landing.style.setProperty("--story-heading-opacity", (0.35 + nextProgress * 0.65).toFixed(3));
+
+    if (storyChapters.length) {
+      const focusLine = window.innerHeight * 0.52;
+      let nearestIndex = 0;
+      let nearestDistance = Infinity;
+      storyChapters.forEach((chapter, index) => {
+        const rect = chapter.getBoundingClientRect();
+        const distance = Math.abs(rect.top + rect.height * 0.5 - focusLine);
+        if (distance < nearestDistance) { nearestDistance = distance; nearestIndex = index; }
+      });
+      if (nearestIndex !== activeStoryIndex) {
+        activeStoryIndex = nearestIndex;
+        storyChapters.forEach((chapter, index) => {
+          const active = index === activeStoryIndex;
+          chapter.classList.toggle("is-current", active);
+          if (active) chapter.setAttribute("aria-current", "step");
+          else chapter.removeAttribute("aria-current");
+        });
+        if (storyStage) storyStage.dataset.storyStep = String(nearestIndex + 1);
+        if (storyStageCount) storyStageCount.textContent = `${String(nearestIndex + 1).padStart(2, "0")} / ${String(storyChapters.length).padStart(2, "0")}`;
+        if (storyStageLabel) storyStageLabel.textContent = storyChapters[nearestIndex].dataset.storyLabel || "YOUR NEXT STEP";
+      }
+      const sectionTravel = Math.max(1, storyNext.offsetHeight - window.innerHeight * 0.72);
+      const sectionProgress = Math.max(0, Math.min(1, (window.innerHeight * 0.72 - nextRect.top) / sectionTravel));
+      landing.style.setProperty("--story-progress", sectionProgress.toFixed(3));
+    }
   }
   function queueStoryScroll() {
     if (!storyFrame) storyFrame = requestAnimationFrame(updateStoryScroll);
