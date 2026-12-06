@@ -1,0 +1,70 @@
+/* Scroll stories for signed-in Meridian flows. Scrolling remains native. */
+.discovery-storyline { display:flex; align-items:center; gap:14px; width:min(100%,1600px); margin:0 auto 20px; color:var(--muted); font:10px "Space Mono",monospace; letter-spacing:.08em; }
+.discovery-storyline span:first-child { color:var(--ink); }
+.discovery-storyline i { flex:1; height:1px; background:linear-gradient(90deg,var(--brand),var(--line)); transform-origin:left center; }
+
+/* Mentor journey: hold the map in view while the milestones take their turn. */
+.mentor-journey-heading { margin-bottom:20px; }
+.mentor-journey-heading > span { color:var(--brand); font:10px "Space Mono",monospace; letter-spacing:.1em; }
+.mentor-journey-heading h3 { margin:7px 0; }
+.mentor-journey-heading p { max-width:62ch; margin:0; color:var(--muted); }
+.mentor-journey-story { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr); align-items:start; gap:clamp(20px,4vw,48px); }
+.mentor-journey-map { position:sticky; top:92px; min-width:0; }
+.mentor-journey-map .meridian-paper-profile { margin:0; }
+.mentor-journey-story ol { --journey-progress:0%; position:relative; margin:0; padding:4px 0 4px 30px; list-style:none; }
+.mentor-journey-story ol::before { left:7px; top:8px; bottom:8px; width:2px; background:linear-gradient(to bottom,var(--brand) 0,var(--brand) var(--journey-progress),var(--line) var(--journey-progress),var(--line) 100%); }
+.mentor-journey-story li { min-height:124px; padding:0 0 28px; opacity:.72; transform:translateY(8px); transition:opacity .45s ease,transform .55s cubic-bezier(.2,.75,.2,1); }
+.mentor-journey-story li.is-story-current { opacity:1; transform:translateY(0); }
+.mentor-journey-story li::before { left:-29px; top:4px; width:12px; height:12px; border:2px solid var(--line); background:var(--bg); transition:border-color .35s ease,background .35s ease,box-shadow .35s ease; }
+.mentor-journey-story li.is-story-current::before { border-color:var(--brand); background:var(--brand); box-shadow:0 0 15px color-mix(in srgb,var(--brand) 50%,transparent); }
+.mentor-journey-story li .journey-year { margin-bottom:5px; color:var(--brand); font:10px "Space Mono",monospace; }
+.mentor-journey-story li b { font:600 19px "Space Grotesk",sans-serif; }
+
+/* Discovery cards gently take focus as each row reaches the reader. */
+.grid .card,.meridian-match-card { transition:border-color .45s ease,box-shadow .45s ease,transform .55s cubic-bezier(.2,.75,.2,1); }
+.grid .card.is-story-current,.meridian-match-card.is-story-current { border-color:color-mix(in srgb,var(--brand) 70%,var(--ink)); box-shadow:0 12px 34px rgba(255,196,0,.09); }
+
+/* A doubt reads in order: question first, community approaches next. */
+.doubt-story-question { position:relative; margin:4px 0 22px; padding:4px 0 18px 18px; border-left:2px solid var(--brand); }
+.doubt-story-label { display:block; margin-bottom:10px; color:var(--brand); font:10px "Space Mono",monospace; letter-spacing:.09em; }
+.doubt-story-question .ptitle { font-size:clamp(18px,2.3vw,25px); line-height:1.42; }
+.doubt-story-answers { position:relative; margin:0 0 14px 5px; padding:6px 0 0 17px; border-left:1px solid var(--line); }
+.doubt-story-answers:empty { display:none; }
+.doubt-story-answers .rep { margin:0 0 16px; padding:0 0 14px; border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent); }
+.doubt-story-answers .rep:last-child { border-bottom:0; }
+.doubt-story-answers .best { color:var(--brand); }
+
+/* Booking steps remain visible together; the track gives the scroll a route. */
+.booking-story-track { position:sticky; top:0; z-index:9; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; padding:9px 22px 11px; border-bottom:1px solid var(--line); background:var(--bg); }
+.booking-story-track button { display:flex; align-items:center; gap:8px; min-width:0; padding:6px 4px; border:0; background:transparent; color:var(--muted); text-align:left; font:600 12px Inter,sans-serif; cursor:pointer; }
+.booking-story-track button b { display:grid; flex:0 0 26px; width:26px; height:26px; place-items:center; border:1px solid var(--line); color:var(--muted); font:10px "Space Mono",monospace; transition:all .3s ease; }
+.booking-story-track button[aria-current="step"] { color:var(--ink); }
+.booking-story-track button[aria-current="step"] b { border-color:var(--brand); background:var(--brand); color:var(--bg); }
+.booking-story-track > i { position:absolute; bottom:0; left:0; width:100%; height:2px; background:var(--brand); transform:scaleX(var(--booking-story-progress,.333)); transform-origin:left center; transition:transform .4s ease; }
+[data-booking-story-section] { scroll-margin-top:122px; }
+.booking-question-step,.session-date-label { transition:opacity .4s ease; }
+.session-date-label { padding-top:6px; border-top:1px solid color-mix(in srgb,var(--line) 72%,transparent); }
+.schedule-slots { scroll-margin-top:130px; }
+
+@media(max-width:900px) {
+  .mentor-journey-story { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .mentor-journey-map { position:relative; top:auto; }
+  .mentor-journey-story ol { padding-left:27px; }
+  .mentor-journey-story li { min-height:0; padding-bottom:24px; }
+}
+@media(max-width:640px) {
+  .discovery-storyline { gap:8px; font-size:8px; letter-spacing:.03em; }
+  .mentor-journey-story { gap:12px; }
+  .mentor-journey-map .meridian-paper-profile { height:clamp(280px,78vw,390px); }
+  .mentor-journey-story ol { padding-left:25px; }
+  .mentor-journey-story li::before { left:-24px; }
+  .booking-story-track { gap:2px; padding:8px 12px 10px; }
+  .booking-story-track button { justify-content:center; flex-direction:column; gap:3px; padding:3px 1px; font-size:10px; text-align:center; }
+  .booking-story-track button b { flex-basis:24px; width:24px; height:24px; }
+  .doubt-story-question { margin-bottom:16px; padding-left:13px; }
+  .doubt-story-answers { margin-left:2px; padding-left:13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .mentor-journey-story li,.grid .card,.meridian-match-card,.booking-story-track button b { transition:none !important; }
+  .mentor-journey-story li { opacity:1 !important; transform:none !important; }
+}

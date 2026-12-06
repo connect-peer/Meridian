@@ -346,9 +346,9 @@ function renderTutorAbout(tutor, content) {
 }
 function meridianJourneySection(tutor, journey) {
   var timeline = journey && journey.length
-    ? '<ol>' + journey.map(function (stage) { return '<li><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol>'
-    : '<p class="muted">Journey stages have not been shared yet.</p>';
-  return '<section class="mentor-journey"><h3>Journey map</h3>' + meridianPaperFrame(tutor, journey || [], "profile") + timeline + '</section>';
+    ? '<ol data-journey-story>' + journey.map(function (stage, index) { return '<li data-journey-stage data-journey-index="' + index + '"><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol>'
+    : '<ol data-journey-story class="journey-story-empty"><li data-journey-stage data-journey-index="0"><p class="muted">Journey stages have not been shared yet.</p></li></ol>';
+  return '<section class="mentor-journey"><div class="mentor-journey-heading"><span>THE ROAD SO FAR</span><h3>Journey map</h3><p>Follow the stages that shaped this Mentor’s experience.</p></div><div class="mentor-journey-story"><div class="mentor-journey-map">' + meridianPaperFrame(tutor, journey || [], "profile") + '</div>' + timeline + '</div></section>';
 }
 async function loadMentorProfileDetails(tutor, target) {
   if (!tutor || !target) return;
@@ -1934,13 +1934,31 @@ async function startMentorBooking(tutor) {
   if (title) title.textContent = tutor.n || "Verified mentor";
   renderBookingForm();
   if (dialog && !dialog.open) dialog.showModal();
+  requestAnimationFrame(updateBookingStoryTrack);
 }
+function updateBookingStoryTrack() {
+  var dialog = document.getElementById("bookingDialog"), track = document.getElementById("bookingStoryTrack");
+  if (!dialog || !track) return;
+  var keys = ["question", "date", "slot"], sections = keys.map(function (key) { return dialog.querySelector('[data-booking-story-section="' + key + '"]'); });
+  var active = 0, anchor = track.getBoundingClientRect().bottom + 36, best = Infinity;
+  sections.forEach(function (section, index) { if (!section) return; var distance = Math.abs(section.getBoundingClientRect().top - anchor); if (distance < best) { best = distance; active = index; } });
+  track.querySelectorAll("[data-booking-story-jump]").forEach(function (button, index) { if (index === active) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current"); });
+  track.style.setProperty("--booking-story-progress", String((active + 1) / keys.length));
+}
+document.getElementById("bookingStoryTrack").addEventListener("click", function (event) {
+  var button = event.target.closest("[data-booking-story-jump]"); if (!button) return;
+  var section = document.querySelector('#bookingDialog [data-booking-story-section="' + button.dataset.bookingStoryJump + '"]');
+  if (section) section.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+});
+document.getElementById("bookingDialog").addEventListener("scroll", updateBookingStoryTrack, { passive: true });
+window.addEventListener("resize", updateBookingStoryTrack, { passive: true });
 function renderBookingForm() {
   var root = document.getElementById("bookingForm"); if (!root) return;
   if (!scheduleMentors.length) { root.innerHTML = '<div class="community-empty">No verified mentors are available for booking right now.</div><a class="btn ghost" href="#home">Browse mentors</a>'; return; }
   var selectedMentor = selectedScheduleMentor();
-  root.innerHTML = '<div class="schedule-form"><input id="sessionType" type="hidden"><p class="session-policy-note">One free 30-minute Bearings call · Daily 8:00 AM–12:00 AM IST (last start 11:30 PM)</p><label>What would you like guidance on? <span class="muted">(20–300 characters; keep it focused on learning)</span><textarea id="bookingQuestion" maxlength="300" minlength="20" rows="3" placeholder="For example: I understand the method, but I take too long on algebra questions. How can I improve my speed?" required></textarea></label><label class="session-date-label">Choose a day<input id="sessionDate" type="date" min="' + isoTodayIn("Asia/Kolkata") + '" value="' + isoTodayIn("Asia/Kolkata") + '"></label><div id="sessionDateStrip" class="session-date-strip" aria-label="Choose a day"></div><p id="sessionBookingMessage" class="muted" role="status"></p></div><div id="sessionSlots" class="schedule-slots"><div class="community-empty">Finding open times…</div></div><div class="session-booking-footer"><span class="session-price-note">Free · 30 minutes</span><button class="btn" id="requestSession" type="button" hidden disabled>Request free call</button></div>';
+  root.innerHTML = '<div class="schedule-form"><input id="sessionType" type="hidden"><p class="session-policy-note">One free 30-minute Bearings call · Daily 8:00 AM–12:00 AM IST (last start 11:30 PM)</p><label class="booking-question-step" data-booking-story-section="question">What would you like guidance on? <span class="muted">(20–300 characters; keep it focused on learning)</span><textarea id="bookingQuestion" maxlength="300" minlength="20" rows="3" placeholder="For example: I understand the method, but I take too long on algebra questions. How can I improve my speed?" required></textarea></label><label class="session-date-label" data-booking-story-section="date">Choose a day<input id="sessionDate" type="date" min="' + isoTodayIn("Asia/Kolkata") + '" value="' + isoTodayIn("Asia/Kolkata") + '"></label><div id="sessionDateStrip" class="session-date-strip" aria-label="Choose a day"></div><p id="sessionBookingMessage" class="muted" role="status"></p></div><div id="sessionSlots" class="schedule-slots" data-booking-story-section="slot"><div class="community-empty">Finding open times…</div></div><div class="session-booking-footer"><span class="session-price-note">Free · 30 minutes</span><button class="btn" id="requestSession" type="button" hidden disabled>Request free call</button></div>';
   paintSessionDateStrip();
+  updateBookingStoryTrack();
   document.getElementById("sessionDate").onchange = function () { paintSessionDateStrip(); loadSessionSlots(); };
   document.getElementById("sessionDateStrip").onclick = function (event) {
     var day = event.target.closest("[data-session-date]"); if (!day) return;
@@ -3260,9 +3278,10 @@ function postHtml(p) {
     p.ago +
     (p.ago === "now" ? "" : " ago") +
     "</div>" +
-    '<div class="pt ptitle">' +
+    '<section class="doubt-story-question"><span class="doubt-story-label">THE QUESTION</span><div class="pt ptitle">' +
     esc(p.t) +
-    "</div>" +
+    "</div></section>" +
+    (n ? '<section class="doubt-story-answers"><span class="doubt-story-label">ANSWERS FROM THE COMMUNITY</span>' : '<section class="doubt-story-answers">') +
     p.rep
       .map(function (r, i) {
         return (
@@ -3282,6 +3301,7 @@ function postHtml(p) {
         );
       })
       .join("") +
+    "</section>" +
     '<div class="pa"><button class="act" data-act="reply" data-id="' +
     p.id +
     '" aria-expanded="' +

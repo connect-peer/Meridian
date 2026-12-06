@@ -2678,6 +2678,7 @@ dialog.session-chat-dialog[open] {
 </style>
     <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-fluidreveal">
     <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
+    <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-insidestory">
     <link rel="stylesheet" href="assets/threeui-3d-paper/meridian-paper.css?v=0f64e6ba2d5f">
   </head>
   <body>
@@ -2797,6 +2798,7 @@ dialog.session-chat-dialog[open] {
       </section>
       <div class="wrap" data-v="home">
         <div class="find-page-heading"><span class="community-kicker">YOUR NEXT STEP</span><h1 id="homeTitle">Find a Meridian Mentor</h1><p id="homeIntro">Search for guidance by subject, goal, or location.</p></div>
+        <div class="discovery-storyline" aria-hidden="true"><span>01 · FIND YOUR FOCUS</span><i></i><span>02 · MEET YOUR GUIDES</span></div>
         <section id="featuredMentorSpotlight" class="featured-mentor-spotlight" aria-label="Featured Meridian Mentor" hidden></section>
         <section class="box meridian-matches" id="matchedMentors" hidden aria-live="polite">
           <div class="social-feed-title"><div><span class="community-kicker">MATCHED FOR YOU</span><h2>Meridian Mentors for your next step</h2></div></div>
@@ -2984,6 +2986,12 @@ dialog.session-chat-dialog[open] {
 
     <dialog id="bookingDialog" class="session-booking-dialog" aria-labelledby="bookingMentorTitle">
       <header class="booking-dialog-head"><div><span class="community-kicker">BOOK A BEARINGS CALL</span><h2 id="bookingMentorTitle">Meridian Mentor</h2><p>Choose an open 30-minute time.</p></div><button class="session-chat-close" id="closeBooking" type="button" aria-label="Close booking">×</button></header>
+      <nav class="booking-story-track" id="bookingStoryTrack" aria-label="Booking steps">
+        <button type="button" data-booking-story-jump="question" aria-current="step"><b>01</b><span>Your question</span></button>
+        <button type="button" data-booking-story-jump="date"><b>02</b><span>Choose a day</span></button>
+        <button type="button" data-booking-story-jump="slot"><b>03</b><span>Pick a time</span></button>
+        <i aria-hidden="true"></i>
+      </nav>
       <div class="booking-dialog-content"><div id="bookingForm"></div></div>
     </dialog>
     <dialog id="sessionChatDialog" class="session-chat-dialog" aria-labelledby="sessionChatTitle">
@@ -3040,7 +3048,7 @@ dialog.session-chat-dialog[open] {
     <dialog id="dlg" aria-labelledby="dt"><div id="dbody"></div></dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
     <script src="supabase-config.js"></script>
-    <script src="app.js?v=3e137eee671e"></script>
-    <script src="assets/meridian-motion.js?v=20261206-fluidreveal" defer></script>
+    <script src="app.js?v=20261206-insidestory"></script>
+    <script src="assets/meridian-motion.js?v=20261206-insidestory" defer></script>
   </body>
 </html>

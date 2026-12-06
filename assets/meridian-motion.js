@@ -5,7 +5,7 @@
 
   function revealTargets(root) {
     if (reduce || !root || !("IntersectionObserver" in window)) return;
-    root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.public-final-cta,.community-question,.card,.social-post,.session-row,.box").forEach((el) => {
+    root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.public-final-cta,.community-question,.card,.social-post,.session-row,.box,.rep").forEach((el) => {
       if (el.dataset.motionObserved) return;
       el.dataset.motionObserved = "1";
       el.classList.add("motion-target");
@@ -15,6 +15,22 @@
   }
 
   let motionObserver;
+  let discoveryObserver;
+  let journeyObserver;
+  function observeStoryTargets(root) {
+    if (reduce || !root || !("IntersectionObserver" in window)) return;
+    const includeRoot = (selector) => [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
+    includeRoot(".grid .card,.meridian-match-card").forEach((card) => {
+      if (card.dataset.discoveryStoryObserved) return;
+      card.dataset.discoveryStoryObserved = "1";
+      discoveryObserver.observe(card);
+    });
+    includeRoot("[data-journey-stage]").forEach((stage) => {
+      if (stage.dataset.journeyStoryObserved) return;
+      stage.dataset.journeyStoryObserved = "1";
+      journeyObserver.observe(stage);
+    });
+  }
   if (!reduce && "IntersectionObserver" in window) {
     body.classList.add("motion-ready");
     motionObserver = new IntersectionObserver((entries) => {
@@ -24,9 +40,30 @@
         motionObserver.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: "0px 0px -5% 0px" });
+    discoveryObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      entry.target.classList.toggle("is-story-current", entry.isIntersecting);
+    }), { threshold: 0.45, rootMargin: "-28% 0px -28% 0px" });
+    journeyObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const stage = entry.target, list = stage.closest("[data-journey-story]");
+        if (!list) return;
+        stage.classList.toggle("is-story-current", entry.isIntersecting);
+        if (entry.isIntersecting) {
+          stage.setAttribute("aria-current", "step");
+          const index = Number(stage.dataset.journeyIndex || 0);
+          const count = list.querySelectorAll("[data-journey-stage]").length;
+          list.style.setProperty("--journey-progress", `${count > 1 ? (index / (count - 1)) * 100 : 100}%`);
+        } else stage.removeAttribute("aria-current");
+      });
+    }, { threshold: 0.35, rootMargin: "-38% 0px -38% 0px" });
     revealTargets(document);
+    observeStoryTargets(document);
     new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
-      if (node.nodeType === 1) revealTargets(node.matches?.(".community-question,.card,.social-post,.session-row,.box") ? node.parentElement || node : node);
+      if (node.nodeType === 1) {
+        const targetRoot = node.matches?.(".community-question,.card,.social-post,.session-row,.box,.rep") ? node.parentElement || node : node;
+        revealTargets(targetRoot);
+        observeStoryTargets(targetRoot);
+      }
     }))).observe(document.getElementById("top") || document.body, { childList: true, subtree: true });
   }
 
