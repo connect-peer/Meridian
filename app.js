@@ -351,10 +351,15 @@ function renderTutorAbout(tutor, content) {
   loadMentorAchievementShowcase(tutor, document.getElementById("publicMentorAchievements"));
 }
 function meridianJourneySection(tutor, journey) {
+  var firstStage = journey && journey[0];
+  var currentTitle = firstStage ? firstStage.stage : "Journey not shared yet";
+  var currentDetail = firstStage ? (firstStage.choice || firstStage.why || "A milestone in this Mentor’s path.") : "This Mentor has not added journey milestones yet.";
+  var stageCount = journey && journey.length || 0;
   var timeline = journey && journey.length
     ? '<ol data-journey-story>' + journey.map(function (stage, index) { return '<li data-journey-stage data-journey-index="' + index + '"><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol>'
     : '<ol data-journey-story class="journey-story-empty"><li data-journey-stage data-journey-index="0"><p class="muted">Journey stages have not been shared yet.</p></li></ol>';
-  return '<section class="mentor-journey"><div class="mentor-journey-heading"><span>THE ROAD SO FAR</span><h3>Journey map</h3><p>Follow the stages that shaped this Mentor’s experience.</p></div><div class="mentor-journey-story"><div class="mentor-journey-map">' + meridianPaperFrame(tutor, journey || [], "profile") + '</div>' + timeline + '</div></section>';
+  var currentStage = '<div class="mentor-journey-current" data-journey-current data-current-index="0" aria-live="polite"><span data-current-count>CURRENT BEARING · ' + (stageCount ? '01 / ' + String(stageCount).padStart(2, "0") : '—') + '</span><b data-current-title>' + esc(currentTitle) + '</b><p data-current-detail>' + esc(currentDetail) + '</p></div>';
+  return '<section class="mentor-journey"><div class="mentor-journey-heading"><span>THE ROAD SO FAR</span><h3>Journey map</h3><p>Follow the stages that shaped this Mentor’s experience.</p></div><div class="mentor-journey-story"><div class="mentor-journey-map">' + meridianPaperFrame(tutor, journey || [], "profile") + currentStage + '</div>' + timeline + '</div></section>';
 }
 async function loadMentorProfileDetails(tutor, target) {
   if (!tutor || !target) return;

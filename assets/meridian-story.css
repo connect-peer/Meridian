@@ -41,6 +41,10 @@
 .mentor-journey-story { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr); align-items:start; gap:clamp(20px,4vw,48px); }
 .mentor-journey-map { position:sticky; top:92px; min-width:0; }
 .mentor-journey-map .meridian-paper-profile { margin:0; }
+.mentor-journey-current { display:grid; gap:5px; margin-top:12px; padding:14px 16px; border-left:2px solid var(--brand); background:color-mix(in srgb,var(--surface) 90%,transparent); transition:border-color .25s ease; }
+.mentor-journey-current > span { color:var(--brand); font:9px "Space Mono",monospace; letter-spacing:.09em; }
+.mentor-journey-current > b { color:var(--ink); font:600 16px "Space Grotesk",sans-serif; }
+.mentor-journey-current > p { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
 .mentor-journey-story ol { --journey-progress:0%; position:relative; margin:0; padding:4px 0 4px 30px; list-style:none; }
 .mentor-journey-story ol::before { left:7px; top:8px; bottom:8px; width:2px; background:linear-gradient(to bottom,var(--brand) 0,var(--brand) var(--journey-progress),var(--line) var(--journey-progress),var(--line) 100%); }
 .mentor-journey-story li { min-height:124px; padding:0 0 28px; opacity:.72; transform:translateY(8px); transition:opacity .45s ease,transform .55s cubic-bezier(.2,.75,.2,1); }

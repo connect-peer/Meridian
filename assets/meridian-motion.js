@@ -53,6 +53,17 @@
           const index = Number(stage.dataset.journeyIndex || 0);
           const count = list.querySelectorAll("[data-journey-stage]").length;
           list.style.setProperty("--journey-progress", `${count > 1 ? (index / (count - 1)) * 100 : 100}%`);
+          const current = list.closest(".mentor-journey-story")?.querySelector("[data-journey-current]");
+          if (current && current.dataset.currentIndex !== String(index)) {
+            current.dataset.currentIndex = String(index);
+            const title = stage.querySelector("b"), detail = stage.querySelector(".muted") || stage.querySelector("p");
+            const countLabel = current.querySelector("[data-current-count]");
+            if (countLabel) countLabel.textContent = `CURRENT BEARING · ${String(index + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}`;
+            const titleLabel = current.querySelector("[data-current-title]");
+            if (titleLabel) titleLabel.textContent = title?.textContent || "Journey stages not shared yet";
+            const detailLabel = current.querySelector("[data-current-detail]");
+            if (detailLabel) detailLabel.textContent = detail?.textContent || "A milestone in this Mentor’s path.";
+          }
         } else stage.removeAttribute("aria-current");
       });
     }, { threshold: 0.35, rootMargin: "-38% 0px -38% 0px" });
