@@ -21,7 +21,7 @@
 .meridian-paper iframe { display: block; width: 100%; height: 100%; border: 0; background: #090909; }
 .meridian-paper-profile { height: clamp(330px, 48vw, 540px); margin: 0 0 24px; }
 .meridian-paper-hint { position: absolute; right: 12px; bottom: 8px; padding: 3px 7px; color: rgba(244,241,232,.55); background: rgba(9,9,9,.68); font: 9px "Space Mono", monospace; letter-spacing: .06em; pointer-events: none; }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .featured-mentor-spotlight { grid-template-columns: 1fr; }
   .featured-mentor-spotlight .meridian-paper { height: clamp(230px, 68vw, 350px); }
   .meridian-paper-profile { height: clamp(280px, 78vw, 430px); }
