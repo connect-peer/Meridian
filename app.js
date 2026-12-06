@@ -3434,6 +3434,7 @@ function route() {
   document.querySelectorAll("[data-v]").forEach(function (el) {
     el.hidden = el.dataset.v.split(" ").indexOf(h) < 0;
   });
+  document.dispatchEvent(new CustomEvent("meridian:view-change", { detail: { route: h } }));
   document.querySelectorAll("iframe[data-meridian-paper]").forEach(function (frame) {
     var visible = !frame.closest("[data-v][hidden]");
     var nextSrc = visible ? frame.dataset.paperSrc : "about:blank";

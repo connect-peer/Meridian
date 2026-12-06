@@ -16,6 +16,7 @@
 .signal-eyebrow { display:flex; align-items:center; gap:10px; margin-bottom:28px; color:var(--signal-yellow); font-size:12px; font-weight:700; }
 .signal-eyebrow i,.signal-live i { width:8px; height:8px; border-radius:50% !important; background:var(--signal-yellow); box-shadow:0 0 17px rgba(255,196,0,.95) !important; animation:signal-pulse 1.8s ease-in-out infinite; }
 #homeTitle { display:block; max-width:10.5ch; margin:0; font:700 clamp(58px,8.4vw,132px)/.9 "Space Grotesk",Inter,sans-serif; letter-spacing:-.085em; text-wrap:balance; }
+.find-page-heading #homeTitle { width:auto; max-width:none; margin:12px 0 8px; font:600 clamp(38px,6vw,74px)/1 "Space Grotesk",Inter,sans-serif; letter-spacing:-.06em; }
 #homeTitle::after { content:""; display:inline-block; width:.105em; height:.72em; margin-left:.075em; vertical-align:-.015em; background:var(--signal-yellow); box-shadow:0 0 24px rgba(255,196,0,.6) !important; }
 #homeIntro { max-width:43ch; margin:26px 0 28px; color:#d0cdc4; font-size:clamp(16px,1.4vw,20px); line-height:1.55; }
 .signal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:11px; }
@@ -98,5 +99,7 @@
 .motion-ready .motion-target.motion-in { opacity:1; transform:translate3d(0,0,0); }
 .motion-ready .motion-target.motion-word { transform:translate3d(0,38px,0) skewY(4deg); clip-path:inset(0 0 100% 0); transition:opacity .01s,transform .8s cubic-bezier(.2,.8,.2,1),clip-path .8s cubic-bezier(.2,.8,.2,1); }
 .motion-ready .motion-target.motion-word.motion-in { clip-path:inset(0 0 0 0); }
+.motion-ready .find-page-heading #homeTitle.motion-target.motion-word { opacity:0; transform:translate3d(0,14px,0); clip-path:none; transition:opacity .45s ease,transform .55s cubic-bezier(.2,.75,.2,1); }
+.motion-ready .find-page-heading #homeTitle.motion-target.motion-word.motion-in { opacity:1; transform:translate3d(0,0,0); }
 @media (prefers-reduced-motion:reduce) { .motion-ready .motion-target,.motion-ready .motion-target.motion-word { opacity:1; transform:none; clip-path:none; transition:none; } }
 

@@ -29,4 +29,21 @@
       if (node.nodeType === 1) revealTargets(node.matches?.(".community-question,.card,.social-post,.session-row,.box") ? node.parentElement || node : node);
     }))).observe(document.getElementById("top") || document.body, { childList: true, subtree: true });
   }
+
+  // The app switches between hidden [data-v] views without a page reload.
+  // A heading observed while its view is hidden may never get an intersecting
+  // entry, so explicitly reveal the Find heading after its route is shown.
+  function revealFindHeading() {
+    if (!document.querySelector('[data-v~="home"]:not([hidden])')) return;
+    ["homeTitle", "homeIntro"].forEach((id) => {
+      const element = document.getElementById(id);
+      if (!element || !element.getClientRects().length) return;
+      element.classList.add("motion-in");
+      motionObserver?.unobserve(element);
+    });
+  }
+  document.addEventListener("meridian:view-change", (event) => {
+    if (event.detail?.route === "home") requestAnimationFrame(revealFindHeading);
+  });
+  requestAnimationFrame(revealFindHeading);
 })();
