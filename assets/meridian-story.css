@@ -1,16 +1,20 @@
-/* Scroll stories for signed-in Meridian flows. Scrolling remains native. */
-.startup-loader { isolation:isolate; overflow:hidden; }
-.startup-loader::before,.startup-loader::after { position:absolute; z-index:0; left:50%; top:48%; content:""; pointer-events:none; }
-.startup-loader::before { width:min(92vw,1100px); height:min(64vh,560px); transform:translate(-50%,-50%); border-radius:62% 38% 48% 52% / 48% 42% 58% 52%; background:radial-gradient(ellipse at 28% 48%,rgba(255,196,0,.3),transparent 38%),radial-gradient(ellipse at 68% 42%,rgba(255,196,0,.22),transparent 42%),radial-gradient(ellipse at 52% 78%,rgba(255,229,74,.16),transparent 36%); filter:blur(38px); opacity:1; animation:startup-fluid-drift 7s ease-in-out infinite alternate; }
-.startup-loader::after { width:min(70vw,780px); height:150px; transform:translate(-50%,-50%) rotate(-8deg); border:1px solid rgba(255,196,0,.14); border-radius:50%; background:radial-gradient(ellipse at 50% 50%,rgba(255,196,0,.12),transparent 68%); filter:blur(12px); box-shadow:0 0 60px rgba(255,196,0,.12),inset 0 0 45px rgba(255,196,0,.08); animation:startup-fluid-ring 7.5s ease-in-out infinite; }
-.startup-brand { position:relative; z-index:1; }
-.startup-brand .startup-spinner { position:relative; width:34px; height:34px; border:2px solid rgba(244,241,232,.18); border-top-color:var(--brand); border-right-color:rgba(255,196,0,.58); border-radius:50%; box-shadow:0 0 24px rgba(255,196,0,.2); animation:startup-fluid-spin 2.1s cubic-bezier(.65,0,.35,1) infinite; }
-.startup-brand .startup-spinner::after { position:absolute; inset:9px; content:""; border-radius:50%; background:var(--brand); box-shadow:0 0 18px rgba(255,196,0,.85); animation:startup-fluid-core 1.4s ease-in-out infinite alternate; }
-@keyframes startup-fluid-drift { 0% { border-radius:62% 38% 48% 52% / 48% 42% 58% 52%; transform:translate(-54%,-48%) rotate(-5deg) scale(.92); } 50% { border-radius:43% 57% 59% 41% / 54% 38% 62% 46%; } 100% { border-radius:54% 46% 39% 61% / 39% 60% 40% 61%; transform:translate(-46%,-53%) rotate(6deg) scale(1.06); } }
-@keyframes startup-fluid-ring { 0%,100% { transform:translate(-50%,-50%) rotate(-8deg) scaleX(.92) scaleY(.86); opacity:.55; } 50% { transform:translate(-50%,-50%) rotate(5deg) scaleX(1.05) scaleY(1.08); opacity:1; } }
-@keyframes startup-fluid-spin { 0% { transform:rotate(0) scale(.9); border-radius:50%; } 50% { transform:rotate(180deg) scale(1.1); border-radius:42% 58% 53% 47% / 55% 44% 56% 45%; } 100% { transform:rotate(360deg) scale(.9); border-radius:50%; } }
-@keyframes startup-fluid-core { from { transform:scale(.72); opacity:.65; } to { transform:scale(1.08); opacity:1; } }
-@media(prefers-reduced-motion:reduce) { .startup-loader::before,.startup-loader::after,.startup-spinner,.startup-spinner::after { animation:none !important; } }
+/* The loader follows the brand mark, not the site's ambient glow treatment. */
+.startup-loader { overflow:hidden; }
+.startup-loader::before,.startup-loader::after { display:none; }
+.startup-brand { width:min(560px,78vw); gap:0; }
+.startup-wordmark { position:relative; display:block; width:100%; aspect-ratio:319 / 124; }
+.startup-wordmark img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.startup-wordmark-left { clip-path:inset(0 53% 0 47%); animation:startup-reveal-left .78s cubic-bezier(.22,1,.36,1) .48s both; }
+.startup-wordmark-right { clip-path:inset(0 0 0 49.2%); animation:startup-reveal-right .78s cubic-bezier(.22,1,.36,1) .48s both; }
+.startup-wordmark-axis { position:absolute; left:47%; top:16.1%; width:2.2%; height:67.8%; transform:scaleY(0); transform-origin:center top; background:var(--brand); animation:startup-draw-axis .42s cubic-bezier(.2,.8,.2,1) .12s both; }
+.startup-caption { margin-top:18px; opacity:0; transform:translateY(8px); animation:startup-caption-arrive .38s ease-out 1.12s both; }
+.startup-brand { animation:startup-brand-settle .55s cubic-bezier(.2,.8,.2,1) 1.35s both; }
+@keyframes startup-reveal-left { to { clip-path:inset(0 53% 0 0); } }
+@keyframes startup-reveal-right { to { clip-path:inset(0 0 0 0); } }
+@keyframes startup-draw-axis { to { transform:scaleY(1); } }
+@keyframes startup-caption-arrive { to { opacity:1; transform:translateY(0); } }
+@keyframes startup-brand-settle { to { transform:translateY(-2px); } }
+@media(prefers-reduced-motion:reduce) { .startup-wordmark-left,.startup-wordmark-right,.startup-wordmark-axis,.startup-caption,.startup-brand { animation:none !important; clip-path:none; opacity:1; transform:none; } }
 
 .discovery-storyline { display:flex; align-items:center; gap:14px; width:min(100%,1600px); margin:0 auto 20px; color:var(--muted); font:10px "Space Mono",monospace; letter-spacing:.08em; }
 .discovery-storyline span:first-child { color:var(--ink); }

@@ -723,7 +723,10 @@ if (meridianNotificationList) meridianNotificationList.addEventListener("click",
 });
 function hideStartupLoader() {
   var loader = document.getElementById("startupLoader");
-  if (loader) window.setTimeout(function () { loader.classList.add("is-done"); }, 220);
+  if (!loader || loader.dataset.hideScheduled) return;
+  loader.dataset.hideScheduled = "1";
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.setTimeout(function () { loader.classList.add("is-done"); }, reducedMotion ? 100 : 1500);
 }
 function workspaceStorageKey() { return "meridianWorkspace:" + (user && user.id || "guest"); }
 function applyWorkspacePreference() {
