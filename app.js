@@ -3524,13 +3524,15 @@ fetch("config/version.json", { cache: "no-store" }).then(function (response) {
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (dockToggle) dockToggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (open && lastTrigger === dockToggle) {
-      var headerWrap = document.querySelector("header .wrap");
-      if (headerWrap && dockToggle) {
-        var wrapRect = headerWrap.getBoundingClientRect(), triggerRect = dockToggle.getBoundingClientRect();
-        menu.style.left = Math.max(0, triggerRect.left - wrapRect.left) + "px";
-        menu.style.right = "auto";
-      }
-    } else if (!open) { menu.style.left = ""; menu.style.right = ""; }
+      var triggerRect = dockToggle.getBoundingClientRect();
+      var menuWidth = menu.getBoundingClientRect().width;
+      menu.style.position = "fixed";
+      menu.style.left = Math.max(8, Math.min(triggerRect.left, window.innerWidth - menuWidth - 8)) + "px";
+      menu.style.top = (triggerRect.bottom + 8) + "px";
+      menu.style.right = "auto";
+    } else {
+      menu.style.position = ""; menu.style.left = ""; menu.style.top = ""; menu.style.right = "";
+    }
     var mobileToggle = document.querySelector('.tabbar [aria-controls="accountMenu"]');
     if (mobileToggle) mobileToggle.setAttribute("aria-expanded", open ? "true" : "false");
   }
