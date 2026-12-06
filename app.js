@@ -344,6 +344,12 @@ function renderTutorAbout(tutor, content) {
   loadMentorProfileDetails(tutor, document.getElementById("mentorProfileDetails"));
   loadMentorAchievementShowcase(tutor, document.getElementById("publicMentorAchievements"));
 }
+function meridianJourneySection(tutor, journey) {
+  var timeline = journey && journey.length
+    ? '<ol>' + journey.map(function (stage) { return '<li><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol>'
+    : '<p class="muted">Journey stages have not been shared yet.</p>';
+  return '<section class="mentor-journey"><h3>Journey map</h3>' + meridianPaperFrame(tutor, journey || [], "profile") + timeline + '</section>';
+}
 async function loadMentorProfileDetails(tutor, target) {
   if (!tutor || !target) return;
   var queries = tutor.me ? [
@@ -357,14 +363,14 @@ async function loadMentorProfileDetails(tutor, target) {
   ];
   var results = await Promise.all(queries), details = results[0].data && (Array.isArray(results[0].data) ? results[0].data[0] : results[0].data), journey = results[1].data || [], scores = results[2].data || [];
   if (results[0].error && /permission denied|does not exist|could not find/i.test(authErrorText(results[0].error))) {
-    target.innerHTML = '<p class="muted">Guidance background appears here after the Meridian profile migration is applied.</p>'; return;
+    target.innerHTML = meridianJourneySection(tutor, []) + '<p class="muted">Guidance background appears here after the Meridian profile migration is applied.</p>'; return;
   }
   var parts = [];
   if (details) {
     var chips = function (title, values) { return values && values.length ? '<div class="mentor-detail-group"><b>' + title + '</b><div class="tags">' + values.map(function (value) { return '<span class="tag">' + esc(value) + '</span>'; }).join("") + '</div></div>' : ''; };
     parts.push('<section class="mentor-guidance-details"><h3>Guidance background</h3>' + chips("Strongest areas", details.guidance_strengths) + chips("Goals", (details.guidance_goals || []).map(function (value) { var choice = learnerGoalDecisionChoices.find(function (item) { return item[0] === value; }); return choice ? choice[1] : value; })) + chips("Exams", details.guidance_exams) + chips("Languages", details.guidance_languages) + '<dl class="mentor-detail-list">' + (details.board ? '<div><dt>Board</dt><dd>' + esc(details.board) + '</dd></div>' : '') + (details.study_style ? '<div><dt>Study style</dt><dd>' + esc(details.study_style.replaceAll("_", " ")) + '</dd></div>' : '') + (details.advises_best ? '<div><dt>Best guidance for</dt><dd>' + esc(details.advises_best) + '</dd></div>' : '') + (details.advises_not ? '<div><dt>When another guide may fit better</dt><dd>' + esc(details.advises_not) + '</dd></div>' : '') + (details.lessons_learned ? '<div><dt>A lesson from the journey</dt><dd>' + esc(details.lessons_learned) + '</dd></div>' : '') + '</dl></section>');
   }
-  if (journey.length) parts.push('<section class="mentor-journey"><h3>Journey map</h3>' + meridianPaperFrame(tutor, journey, "profile") + '<ol>' + journey.map(function (stage) { return '<li><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol></section>');
+  parts.push(meridianJourneySection(tutor, journey));
   if (scores.length) parts.push('<section class="mentor-results"><h3>Exam results</h3><div class="mentor-results-grid">' + scores.map(function (row) { var visible = tutor.me || row.status === undefined || row.status === "approved"; return visible ? '<article class="mentor-result-card"><span>' + esc(row.exam) + ' · ' + esc(row.result_year) + '</span><b>' + (row.score_low === row.score_high ? esc(row.score_low) : esc(row.score_low) + '–' + esc(row.score_high)) + ' ' + esc(row.score_unit.replaceAll("_", " ")) + '</b><p>' + esc(row.safe_summary) + '</p>' + (tutor.me && row.status !== "approved" ? '<small class="muted">' + esc(row.status === "rejected" ? "Needs changes" : "Private · waiting for review") + '</small>' : '') + '</article>' : ''; }).join("") + '</div></section>');
   target.innerHTML = parts.join("") || '<p class="muted">This guide has not added their background yet.</p>';
 }
