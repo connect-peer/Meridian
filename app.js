@@ -164,14 +164,32 @@ function draw() {
   list.sort(function (a, b) {
     return (b.matchScore || 0) - (a.matchScore || 0) || (b.blue ? 1 : 0) - (a.blue ? 1 : 0);
   });
+  var featured = list.find(function (mentor) { return !mentor.me && mentor.verified; });
+  var featuredPanel = document.getElementById("featuredMentorSpotlight");
+  if (featuredPanel) {
+    if (featured) {
+      var featuredIndex = tutors.indexOf(featured);
+      featuredPanel.hidden = false;
+      if (featuredPanel.dataset.featuredMentor !== String(featured.user_id)) {
+        featuredPanel.dataset.featuredMentor = String(featured.user_id);
+        featuredPanel.innerHTML = '<div class="featured-mentor-copy"><span class="community-kicker">A MERIDIAN MENTOR</span><h2>' + esc(publicName(featured.n)) + '</h2><p class="featured-mentor-meta">Class ' + esc(String(featured.g || "").replace(/^Class\s*/i, "")) + (featured.s && featured.s.length ? ' · ' + esc(featured.s.slice(0, 3).join(" · ")) : '') + '</p><p>' + esc(featured.h || "Someone a few steps ahead, ready to share what they have learned.") + '</p><div class="featured-mentor-actions"><button type="button" class="btn ghost" data-featured-open="' + featuredIndex + '">Explore journey</button><button type="button" class="btn" data-featured-book="' + featuredIndex + '">Book a Bearings call</button></div></div>' + meridianPaperFrame(featured, [], "featured");
+      }
+    } else {
+      featuredPanel.hidden = true;
+      delete featuredPanel.dataset.featuredMentor;
+      featuredPanel.innerHTML = "";
+    }
+  }
+  var directoryList = featured ? list.filter(function (mentor) { return mentor !== featured; }) : list;
   document.getElementById("count").textContent = list.length + (list.length === 1 ? " verified Meridian Mentor" : " verified Meridian Mentors");
   if (!list.length) {
+    if (featuredPanel) featuredPanel.hidden = true;
     grid.innerHTML = tutors.length
       ? '<div class="empty">No Meridian Mentors match. Try another area or a shorter search.</div>'
       : '<div class="empty">No Journey maps have been approved for discovery yet.</div>';
     return;
   }
-  grid.innerHTML = list
+  grid.innerHTML = directoryList.length ? directoryList
     .map(function (t) {
       var i = tutors.indexOf(t);
       return (
@@ -201,7 +219,7 @@ function draw() {
         "</div></article>"
       );
     })
-    .join("");
+    .join("") : '<div class="empty">Explore the featured Mentor above, or change your filters to see more.</div>';
 }
 chips.addEventListener("click", function (e) {
   var b = e.target.closest(".chip");
@@ -258,6 +276,39 @@ grid.addEventListener("keydown", function (e) {
   if (!card || e.target.closest("button")) return;
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showTutorProfile(tutors[Number(card.dataset.profileIndex)]); }
 });
+document.getElementById("featuredMentorSpotlight").addEventListener("click", function (event) {
+  var open = event.target.closest("[data-featured-open]");
+  var book = event.target.closest("[data-featured-book]");
+  if (open) showTutorProfile(tutors[Number(open.dataset.featuredOpen)]);
+  if (book) {
+    var mentor = tutors[Number(book.dataset.featuredBook)];
+    if (!user) { openSign(); return; }
+    if (!canLearn(user)) { document.getElementById("count").textContent = "Switch to Learner or Both to book a Meridian Mentor."; return; }
+    startMentorBooking(mentor);
+  }
+});
+
+function meridianPaperFrame(tutor, journey, size) {
+  var stages = (journey || []).slice(0, 3);
+  var locationLine = [tutor.city, tutor.state].filter(Boolean).join(", ");
+  var areas = (tutor.s || []).slice(0, 2).join(" · ") || "Guidance from experience";
+  var grade = String(tutor.g || "").replace(/^Class\s*/i, "");
+  var summary = tutor.h || (stages.length ? [stages[0].stage, stages[0].choice, stages[0].why].filter(Boolean).join(" — ") : "A path shaped by real experience, shared to help the next learner find their bearings.");
+  var page = new URL("assets/threeui-3d-paper/meridian-paper.html", document.baseURI);
+  page.search = new URLSearchParams({
+    heading: "MENTOR JOURNEY",
+    subheading: grade ? "CLASS " + grade + " · A FEW STEPS AHEAD" : "A FEW STEPS AHEAD",
+    name: publicName(tutor.n),
+    line1: "MERIDIAN MENTOR",
+    line2: grade ? "CLASS " + grade : "JOURNEY MAP",
+    line3: areas,
+    certificate: stages.length ? "JOURNEY MAP · " + stages.length + " STAGES" : "JOURNEY MAP · MERIDIAN MENTOR",
+    description: summary,
+    footer: "MERIDIAN",
+    footerNote: "MENTOR JOURNEY" + (locationLine ? " · " + locationLine : "")
+  }).toString();
+  return '<div class="meridian-paper meridian-paper-' + (size || "profile") + '"><iframe title="Interactive Meridian Mentor journey card" loading="lazy" scrolling="no" sandbox="allow-scripts" data-meridian-paper data-paper-src="' + esc(page.href) + '" src="' + esc(page.href) + '"></iframe><span class="meridian-paper-hint">Drag to explore · Hover to light</span></div>';
+}
 
 async function showTutorProfile(tutor) {
   if (!tutor) return;
@@ -313,7 +364,7 @@ async function loadMentorProfileDetails(tutor, target) {
     var chips = function (title, values) { return values && values.length ? '<div class="mentor-detail-group"><b>' + title + '</b><div class="tags">' + values.map(function (value) { return '<span class="tag">' + esc(value) + '</span>'; }).join("") + '</div></div>' : ''; };
     parts.push('<section class="mentor-guidance-details"><h3>Guidance background</h3>' + chips("Strongest areas", details.guidance_strengths) + chips("Goals", (details.guidance_goals || []).map(function (value) { var choice = learnerGoalDecisionChoices.find(function (item) { return item[0] === value; }); return choice ? choice[1] : value; })) + chips("Exams", details.guidance_exams) + chips("Languages", details.guidance_languages) + '<dl class="mentor-detail-list">' + (details.board ? '<div><dt>Board</dt><dd>' + esc(details.board) + '</dd></div>' : '') + (details.study_style ? '<div><dt>Study style</dt><dd>' + esc(details.study_style.replaceAll("_", " ")) + '</dd></div>' : '') + (details.advises_best ? '<div><dt>Best guidance for</dt><dd>' + esc(details.advises_best) + '</dd></div>' : '') + (details.advises_not ? '<div><dt>When another guide may fit better</dt><dd>' + esc(details.advises_not) + '</dd></div>' : '') + (details.lessons_learned ? '<div><dt>A lesson from the journey</dt><dd>' + esc(details.lessons_learned) + '</dd></div>' : '') + '</dl></section>');
   }
-  if (journey.length) parts.push('<section class="mentor-journey"><h3>Journey map</h3><ol>' + journey.map(function (stage) { return '<li><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol></section>');
+  if (journey.length) parts.push('<section class="mentor-journey"><h3>Journey map</h3>' + meridianPaperFrame(tutor, journey, "profile") + '<ol>' + journey.map(function (stage) { return '<li><div class="journey-year">' + esc(stage.stage_year) + '</div><div><b>' + esc(stage.stage) + '</b><p>' + esc(stage.choice) + '</p><p class="muted">' + esc(stage.why) + '</p></div></li>'; }).join("") + '</ol></section>');
   if (scores.length) parts.push('<section class="mentor-results"><h3>Exam results</h3><div class="mentor-results-grid">' + scores.map(function (row) { var visible = tutor.me || row.status === undefined || row.status === "approved"; return visible ? '<article class="mentor-result-card"><span>' + esc(row.exam) + ' · ' + esc(row.result_year) + '</span><b>' + (row.score_low === row.score_high ? esc(row.score_low) : esc(row.score_low) + '–' + esc(row.score_high)) + ' ' + esc(row.score_unit.replaceAll("_", " ")) + '</b><p>' + esc(row.safe_summary) + '</p>' + (tutor.me && row.status !== "approved" ? '<small class="muted">' + esc(row.status === "rejected" ? "Needs changes" : "Private · waiting for review") + '</small>' : '') + '</article>' : ''; }).join("") + '</div></section>');
   target.innerHTML = parts.join("") || '<p class="muted">This guide has not added their background yet.</p>';
 }
@@ -3376,6 +3427,11 @@ function route() {
   document.body.classList.toggle("home-feed", h === "feed");
   document.querySelectorAll("[data-v]").forEach(function (el) {
     el.hidden = el.dataset.v.split(" ").indexOf(h) < 0;
+  });
+  document.querySelectorAll("iframe[data-meridian-paper]").forEach(function (frame) {
+    var visible = !frame.closest("[data-v][hidden]");
+    var nextSrc = visible ? frame.dataset.paperSrc : "about:blank";
+    if (frame.getAttribute("src") !== nextSrc) frame.setAttribute("src", nextSrc);
   });
   document.querySelectorAll("[data-nav]").forEach(function (a) {
     if (a.dataset.nav === (h === "profile" ? "home" : h)) a.setAttribute("aria-current", "page");

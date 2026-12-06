@@ -1,0 +1,33 @@
+.featured-mentor-spotlight {
+  display: grid;
+  grid-template-columns: minmax(220px, .78fr) minmax(0, 1.22fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 36px);
+  width: min(100%, 1600px);
+  margin: 0 auto 28px;
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid rgba(244, 241, 232, .24);
+  background: linear-gradient(135deg, rgba(255,255,255,.055), rgba(255,255,255,.012));
+}
+.featured-mentor-spotlight[hidden] { display: none !important; }
+.featured-mentor-copy { min-width: 0; }
+.featured-mentor-copy .community-kicker { color: var(--gold, #ffe94a); }
+.featured-mentor-copy h2 { margin: 12px 0 5px; font: 600 clamp(25px, 3vw, 38px)/1.08 "Space Grotesk", Inter, sans-serif; }
+.featured-mentor-copy p { max-width: 48ch; color: var(--muted, #b8b4aa); }
+.featured-mentor-copy .featured-mentor-meta { margin: 0; color: var(--ink, #f4f1e8); font-size: 14px; }
+.featured-mentor-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+.featured-mentor-spotlight .meridian-paper { min-height: 260px; }
+.meridian-paper { position: relative; width: 100%; min-width: 0; height: clamp(300px, 38vw, 500px); overflow: hidden; border: 1px solid rgba(244,241,232,.22); background: #090909; }
+.meridian-paper iframe { display: block; width: 100%; height: 100%; border: 0; background: #090909; }
+.meridian-paper-profile { height: clamp(330px, 48vw, 540px); margin: 0 0 24px; }
+.meridian-paper-hint { position: absolute; right: 12px; bottom: 8px; padding: 3px 7px; color: rgba(244,241,232,.55); background: rgba(9,9,9,.68); font: 9px "Space Mono", monospace; letter-spacing: .06em; pointer-events: none; }
+@media (max-width: 760px) {
+  .featured-mentor-spotlight { grid-template-columns: 1fr; }
+  .featured-mentor-spotlight .meridian-paper { height: clamp(230px, 68vw, 350px); }
+  .meridian-paper-profile { height: clamp(280px, 78vw, 430px); }
+  .featured-mentor-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .featured-mentor-actions .btn { min-width: 0; padding-inline: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meridian-paper iframe { scroll-behavior: auto; }
+}
