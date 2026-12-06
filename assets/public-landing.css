@@ -45,6 +45,7 @@ body.public-mode > footer { display:none !important; }
 .find-page-heading { width:min(100%,1600px); margin:0 auto; padding:clamp(38px,7vh,80px) clamp(16px,4vw,56px) 26px; }
 .find-page-heading .community-kicker { color:#ffc400; font:11px "Space Mono",monospace; letter-spacing:.1em; }
 .find-page-heading h1 { margin:12px 0 8px; color:#f4f1e8; font:600 clamp(38px,6vw,74px)/1 "Space Grotesk",Inter,sans-serif; letter-spacing:-.06em; }
+.find-page-heading #homeTitle { width:auto; max-width:none; margin:12px 0 8px; font:600 clamp(38px,6vw,74px)/1 "Space Grotesk",Inter,sans-serif; letter-spacing:-.06em; opacity:1; transform:none; clip-path:none; transition:none; }
 .find-page-heading p { max-width:60ch; margin:0; color:#b8b4aa; font-size:17px; line-height:1.55; }
 @media (max-width:900px) {
   .public-hero { min-height:0; padding:62px 0 72px; }
