@@ -10,6 +10,9 @@
 .signal-canvas { opacity:.62; mix-blend-mode:screen; overflow:hidden; }
 .signal-canvas .shader-frame,.signal-canvas .threeui-background { position:absolute; inset:0; width:100%; height:100%; }
 .signal-canvas .threeui-background canvas { display:block; width:100%; height:100%; }
+.signal-fluid-glow,.signal-fluid-mask { position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none; }
+.signal-fluid-glow { z-index:1; mix-blend-mode:screen; }
+.signal-fluid-mask { z-index:2; }
 .signal-grid-glow { z-index:-1; background:radial-gradient(ellipse at 72% 45%,rgba(255,196,0,.14),transparent 45%),linear-gradient(90deg,#0b0b0c 0%,rgba(11,11,12,.94) 30%,rgba(11,11,12,.34) 68%,rgba(11,11,12,.76) 100%); }
 .signal-copy { position:relative; z-index:2; max-width:740px; padding-block:34px; }
 .signal-eyebrow,.signal-visual-kicker,.signal-bottomline,.signal-proof { font-family:"DotGothic16","Space Mono",monospace; letter-spacing:.11em; }
@@ -93,6 +96,7 @@
   .signal-eyebrow i,.signal-live i,.signal-orbit,.signal-core { animation:none !important; }
   .signal-shortcuts a,.signal-actions .signal-primary span { transition:none !important; }
   .motion-target { opacity:1 !important; transform:none !important; clip-path:none !important; }
+  .signal-fluid-glow,.signal-fluid-mask { display:none !important; }
 }
 /* Reveal details on entry without affecting the browser's native scrolling. */
 .motion-ready .motion-target { opacity:0; transform:translate3d(0,26px,0); transition:opacity .7s ease,transform .8s cubic-bezier(.2,.75,.2,1); }

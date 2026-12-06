@@ -111,4 +111,138 @@
   document.addEventListener("meridian:view-change", queueStoryScroll);
   document.addEventListener("meridian:public-mode-change", queueStoryScroll);
   requestAnimationFrame(updateStoryScroll);
+
+  // Pointer-driven liquid reveal: a dark film over the journey graphic is
+  // cleared into a soft, fading trail. Touch input works on the visual area.
+  const journeyVisual = landing?.querySelector(".public-journey-visual");
+  const fluidMask = journeyVisual?.querySelector(".signal-fluid-mask");
+  const fluidGlow = journeyVisual?.querySelector(".signal-fluid-glow");
+  if (!reduce && journeyVisual && fluidMask && fluidGlow) {
+    const maskContext = fluidMask.getContext("2d", { alpha: true });
+    const glowContext = fluidGlow.getContext("2d", { alpha: true });
+    const brushTrail = [];
+    const trailLifetime = 1150;
+    let fluidFrame = 0;
+    let lastBrushPoint = null;
+    let touchRevealing = false;
+    let fluidWidth = 0;
+    let fluidHeight = 0;
+    let pixelRatio = 1;
+
+    function paintVeil() {
+      if (!maskContext) return;
+      maskContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      maskContext.globalCompositeOperation = "source-over";
+      maskContext.globalAlpha = 1;
+      maskContext.clearRect(0, 0, fluidWidth, fluidHeight);
+      maskContext.fillStyle = "rgba(8,8,9,.78)";
+      maskContext.fillRect(0, 0, fluidWidth, fluidHeight);
+      if (glowContext) glowContext.clearRect(0, 0, fluidGlow.width, fluidGlow.height);
+    }
+
+    function resizeFluidCanvases() {
+      const rect = journeyVisual.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      fluidWidth = rect.width;
+      fluidHeight = rect.height;
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 1.35);
+      [fluidMask, fluidGlow].forEach((canvas) => {
+        canvas.width = Math.round(fluidWidth * pixelRatio);
+        canvas.height = Math.round(fluidHeight * pixelRatio);
+        canvas.style.width = `${fluidWidth}px`;
+        canvas.style.height = `${fluidHeight}px`;
+      });
+      if (glowContext) glowContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      brushTrail.length = 0;
+      lastBrushPoint = null;
+      paintVeil();
+    }
+
+    function renderFluidTrail(now) {
+      fluidFrame = 0;
+      if (!fluidWidth || !fluidHeight || !maskContext || !glowContext) return;
+      for (let i = brushTrail.length - 1; i >= 0; i--) {
+        if (now - brushTrail[i].time > trailLifetime) brushTrail.splice(i, 1);
+      }
+      if (!brushTrail.length) { paintVeil(); return; }
+
+      maskContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      maskContext.globalCompositeOperation = "source-over";
+      maskContext.globalAlpha = 1;
+      maskContext.fillStyle = "rgba(8,8,9,.78)";
+      maskContext.fillRect(0, 0, fluidWidth, fluidHeight);
+      maskContext.globalCompositeOperation = "destination-out";
+      glowContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      glowContext.clearRect(0, 0, fluidWidth, fluidHeight);
+      glowContext.globalCompositeOperation = "lighter";
+
+      brushTrail.forEach((point) => {
+        const life = Math.max(0, 1 - (now - point.time) / trailLifetime);
+        const pulse = 1 + Math.sin((now - point.time) * 0.012 + point.seed) * 0.08;
+        const radius = point.radius * pulse;
+        const reveal = maskContext.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius * 1.9);
+        reveal.addColorStop(0, `rgba(0,0,0,${life * 0.96})`);
+        reveal.addColorStop(0.45, `rgba(0,0,0,${life * 0.82})`);
+        reveal.addColorStop(0.78, `rgba(0,0,0,${life * 0.3})`);
+        reveal.addColorStop(1, "rgba(0,0,0,0)");
+        maskContext.fillStyle = reveal;
+        maskContext.beginPath();
+        maskContext.arc(point.x, point.y, radius * 1.9, 0, Math.PI * 2);
+        maskContext.fill();
+
+        const glow = glowContext.createRadialGradient(point.x, point.y, 0, point.x, point.y, radius * 1.35);
+        glow.addColorStop(0, `rgba(255,196,0,${life * 0.14})`);
+        glow.addColorStop(0.48, `rgba(255,196,0,${life * 0.08})`);
+        glow.addColorStop(1, "rgba(255,196,0,0)");
+        glowContext.fillStyle = glow;
+        glowContext.beginPath();
+        glowContext.arc(point.x, point.y, radius * 1.35, 0, Math.PI * 2);
+        glowContext.fill();
+      });
+      maskContext.globalCompositeOperation = "source-over";
+      glowContext.globalCompositeOperation = "source-over";
+      fluidFrame = requestAnimationFrame(renderFluidTrail);
+    }
+
+    function addBrushPoint(event) {
+      if (event.pointerType === "touch" && !touchRevealing) return;
+      if (event.pointerType !== "touch" && event.pointerType !== "pen" && event.pointerType !== "mouse") return;
+      const rect = journeyVisual.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (x < 0 || y < 0 || x > rect.width || y > rect.height) return;
+      const dx = lastBrushPoint ? x - lastBrushPoint.x : 0;
+      const dy = lastBrushPoint ? y - lastBrushPoint.y : 0;
+      const distance = Math.hypot(dx, dy);
+      const count = Math.max(1, Math.min(10, Math.ceil(distance / 9)));
+      for (let i = 1; i <= count; i++) {
+        const ratio = i / count;
+        const speed = Math.min(24, distance / count);
+        brushTrail.push({
+          x: lastBrushPoint ? lastBrushPoint.x + dx * ratio : x,
+          y: lastBrushPoint ? lastBrushPoint.y + dy * ratio : y,
+          time: performance.now(),
+          radius: 25 + speed * 0.55,
+          seed: Math.random() * 6.28
+        });
+      }
+      if (brushTrail.length > 160) brushTrail.splice(0, brushTrail.length - 160);
+      lastBrushPoint = { x, y };
+      if (!fluidFrame) fluidFrame = requestAnimationFrame(renderFluidTrail);
+    }
+
+    journeyVisual.addEventListener("pointerdown", (event) => {
+      touchRevealing = event.pointerType === "touch";
+      lastBrushPoint = null;
+      addBrushPoint(event);
+    });
+    journeyVisual.addEventListener("pointermove", addBrushPoint);
+    ["pointerup", "pointercancel", "pointerleave"].forEach((name) => journeyVisual.addEventListener(name, () => {
+      touchRevealing = false;
+      lastBrushPoint = null;
+    }));
+    if ("ResizeObserver" in window) new ResizeObserver(resizeFluidCanvases).observe(journeyVisual);
+    else window.addEventListener("resize", resizeFluidCanvases, { passive: true });
+    requestAnimationFrame(resizeFluidCanvases);
+  }
 })();
