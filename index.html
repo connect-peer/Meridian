@@ -2302,10 +2302,24 @@ dialog.setup-dialog #dbody { display: block; width: 100%; height: 100%; min-heig
 .profile-step-panel .profile-class-options option:checked { background: #ffe94a linear-gradient(#ffe94a, #ffe94a); color: #000; }
 .profile-step-panel .role-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; padding: 0; border: 0; }
 .profile-step-panel .role-options legend { grid-column: 1 / -1; margin: 0 0 4px; font-size: 14px; }
-.profile-step-panel .role-option { min-height: 68px; padding: 10px; border: 1.5px solid #555; border-radius: 0; background: #0b0b0b; color: #f7f7f7; text-align: left; }
+.profile-step-panel .role-option { position:relative; min-height:68px; padding:10px 32px 10px 10px; border:1.5px solid #555; border-radius:0; background:#0b0b0b; color:#f7f7f7; text-align:left; transition:border-color .2s ease,background .2s ease,min-height .2s ease; }
+.profile-step-panel .role-option::after { content:""; position:absolute; top:10px; right:10px; display:grid; place-items:center; width:16px; height:16px; border:1px solid #6b6b6b; border-radius:50%; color:#080808; font:700 10px/1 Inter,sans-serif; }
+.profile-step-panel .role-option[aria-pressed="true"]::after { content:"✓"; border-color:#ffe94a; background:#ffe94a; }
 .profile-step-panel .role-option strong { font-size: 16px; }
 .profile-step-panel .role-option span { display: none; }
-.profile-step-panel .role-option.selected, .profile-step-panel .role-option[aria-pressed="true"] { border-color: #ffe94a; background: #171717; box-shadow: none; }
+.profile-step-panel .role-option.selected, .profile-step-panel .role-option[aria-pressed="true"] { min-height:88px; border-color:#ffe94a; background:#171717; box-shadow:none; }
+.profile-step-panel .role-option[aria-pressed="true"] span { display:block; margin-top:6px; color:#c3c0b7; font-size:11px; line-height:1.4; }
+.profile-step-panel .role-option[aria-pressed="true"] strong { color:#ffe94a; }
+.profile-step-panel .profile-goal-choices { margin:12px 0 0; padding:0; border:0; }
+.profile-step-panel .profile-goal-choices legend { margin-bottom:8px; color:#c3c0b7; font-size:13px; font-weight:600; }
+.profile-goal-choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.profile-goal-choice { position:relative; display:flex; align-items:center; min-height:52px; padding:10px 34px 10px 12px; border:1.5px solid #4b4b4b; background:#0b0b0b; color:#eee; cursor:pointer; transition:border-color .2s ease,background .2s ease,color .2s ease,transform .2s ease; }
+.profile-goal-choice input { position:absolute; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; border:0 !important; opacity:0; }
+.profile-goal-choice > span { font-size:13px; font-weight:600; line-height:1.35; }
+.profile-goal-choice:has(input:checked) { border-color:#ffe94a; background:#ffe94a; color:#080808; }
+.profile-goal-choice:has(input:checked)::after { content:"✓"; position:absolute; top:9px; right:10px; display:grid; place-items:center; width:16px; height:16px; border:1px solid #080808; border-radius:50%; font:700 10px/1 Inter,sans-serif; }
+.profile-goal-choice:has(input:focus-visible) { outline:2px solid #ffe94a; outline-offset:3px; }
+.profile-goal-choice:hover { border-color:#ffe94a; }
 .profile-step-main .learner-goal-fields { display: contents; margin: 0; padding: 0; border: 0; background: transparent; }
 .profile-step-main .learner-goal-fields[hidden] { display: none; }
 .profile-step-panel .profile-goal-group { margin: 14px 0 0; }
@@ -2373,6 +2387,10 @@ dialog.setup-dialog #dbody { display: block; width: 100%; height: 100%; min-heig
   .profile-step-panel > label { margin-top: 8px; }
   .profile-step-panel .role-options { margin-top: 10px; }
   .profile-step-panel .role-option { min-height: 54px; }
+}
+@media (max-width: 430px) {
+  .profile-step-panel .role-options { grid-template-columns:1fr; }
+  .profile-step-panel .role-option,.profile-step-panel .role-option[aria-pressed="true"] { min-height:56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .step-enter-forward, .step-enter-backward { animation: profileStepFade 160ms ease both; }
@@ -2680,7 +2698,7 @@ dialog.session-chat-dialog[open] {
     <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
     <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-journeycurrent">
     <link rel="stylesheet" href="assets/mentor-orbit.css?v=20261206-meridianorbit">
-    <link rel="stylesheet" href="assets/meridian-top-dock.css?v=20261206-meridiandock">
+    <link rel="stylesheet" href="assets/meridian-top-dock.css?v=20261206-glidingnav">
     <link rel="stylesheet" href="assets/threeui-3d-paper/meridian-paper.css?v=0f64e6ba2d5f">
   </head>
   <body>
@@ -3070,8 +3088,8 @@ dialog.session-chat-dialog[open] {
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
     <script src="supabase-config.js"></script>
     <script src="assets/mentor-orbit.js?v=20261206-meridianorbit"></script>
-    <script src="assets/meridian-top-dock.js?v=20261206-meridiandock"></script>
-    <script src="app.js?v=20261206-meridianfeed"></script>
+    <script src="assets/meridian-top-dock.js?v=20261206-glidingnav"></script>
+    <script src="app.js?v=20261206-guidedchoices"></script>
     <script src="assets/meridian-motion.js?v=20261206-journeycurrent" defer></script>
   </body>
 </html>

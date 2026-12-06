@@ -2,8 +2,28 @@
 (function () {
   "use strict";
   var dock = document.querySelector(".meridian-top-dock");
-  if (!dock || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!dock) return;
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var items = Array.prototype.slice.call(dock.querySelectorAll("[data-dock-item]"));
+  var indicator = document.createElement("span");
+  indicator.className = "meridian-dock-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  dock.insertBefore(indicator, dock.firstChild);
+  function updateIndicator() {
+    var active = items.find(function (item) { return !item.hidden && item.getAttribute("aria-current") === "page"; });
+    if (!active) { indicator.style.opacity = "0"; return; }
+    var dockRect = dock.getBoundingClientRect(), itemRect = active.getBoundingClientRect();
+    indicator.style.width = itemRect.width + "px";
+    indicator.style.height = itemRect.height + "px";
+    indicator.style.transform = "translate3d(" + (itemRect.left - dockRect.left - dock.clientLeft + dock.scrollLeft) + "px," + (itemRect.top - dockRect.top - dock.clientTop + dock.scrollTop) + "px,0)";
+    indicator.style.opacity = "1";
+  }
+  var activeObserver = new MutationObserver(updateIndicator);
+  activeObserver.observe(dock, { subtree: true, attributes: true, attributeFilter: ["aria-current", "hidden"] });
+  window.addEventListener("resize", updateIndicator, { passive: true });
+  if ("ResizeObserver" in window) new ResizeObserver(updateIndicator).observe(dock);
+  requestAnimationFrame(updateIndicator);
+  if (reduceMotion) return;
   var frame = 0, point = null;
   function update() {
     frame = 0;
@@ -18,6 +38,7 @@
       item.style.setProperty("--dock-lift", (3.5 * strength).toFixed(1) + "px");
       item.style.setProperty("--dock-scale", (1 + .045 * strength).toFixed(3));
     });
+    updateIndicator();
   }
   dock.addEventListener("pointermove", function (event) {
     if (event.pointerType === "touch") return;
