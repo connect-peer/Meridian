@@ -45,11 +45,17 @@
 .signal-core::before { position:absolute; content:""; inset:-11px; border:1px solid rgba(255,233,74,.3); border-radius:50% !important; }
 .meridian-orbital-mark { position:relative; z-index:1; display:block; width:80%; height:auto; max-height:56%; object-fit:contain; }
 .signal-core i { position:absolute; inset:-34px; border:1px solid rgba(255,233,74,.22); border-radius:50% !important; }
-.signal-route { position:absolute; z-index:2; left:50%; top:44%; width:min(78%,400px); height:1px; transform:translate(-50%,-50%) rotate(-34deg); background:linear-gradient(90deg,transparent,rgba(255,233,74,.78),rgba(255,233,74,.12),transparent); box-shadow:0 0 14px rgba(255,233,74,.36) !important; }
-.signal-route-two { transform:translate(-50%,-50%) rotate(39deg); opacity:.46; }
-.signal-node { position:absolute; z-index:4; display:flex; align-items:center; gap:7px; color:#b8b4aa; font:9px "DotGothic16","Space Mono",monospace; letter-spacing:.07em; }
+.signal-route { position:absolute; z-index:2; left:50%; top:44%; width:min(78%,400px); height:1px; transform:translate(-50%,-50%) rotate(-34deg); background:linear-gradient(90deg,transparent,rgba(255,233,74,.34),rgba(255,233,74,.08),transparent); box-shadow:0 0 8px rgba(255,233,74,.16) !important; }
+.signal-route-two { transform:translate(-50%,-50%) rotate(39deg); opacity:.22; }
+.signal-route-focus { position:absolute; z-index:2; left:50%; top:44%; width:var(--bearing-length,0px); height:2px; opacity:0; pointer-events:none; transform:rotate(var(--bearing-angle,0rad)); transform-origin:left center; background:linear-gradient(90deg,rgba(255,233,74,.18),var(--signal-yellow)); box-shadow:0 0 12px rgba(255,233,74,.38); transition:opacity .2s ease,width .3s cubic-bezier(.2,.8,.2,1); }
+.signal-visual.has-bearing .signal-route-focus { opacity:1; }
+.signal-node { position:absolute; z-index:4; display:flex; align-items:center; gap:7px; padding:4px 0; border:0; background:transparent; color:#b8b4aa; font:9px "DotGothic16","Space Mono",monospace; letter-spacing:.07em; text-align:left; cursor:pointer; transition:color .2s ease,filter .2s ease; }
+.signal-node:hover,.signal-node.is-active,.signal-node:focus-visible { color:var(--signal-cream); filter:drop-shadow(0 0 7px rgba(255,233,74,.28)); }
+.signal-node:focus-visible { outline:1px solid var(--signal-yellow); outline-offset:4px; }
 .signal-node i { width:8px; height:8px; flex:0 0 8px; border:1px solid var(--signal-yellow); border-radius:50% !important; background:var(--signal-yellow); box-shadow:0 0 12px rgba(255,233,74,.55) !important; }
-.signal-node-a { left:19%; top:24%; }.signal-node-b { right:14%; top:35%; }.signal-node-c { left:15.5%; top:58%; }
+.signal-node-a { left:24%; top:24%; }
+.signal-node-b { right:20%; top:35%; flex-direction:row-reverse; }
+.signal-node-c { left:24%; top:64%; }
 .signal-visual-caption { position:absolute; z-index:5; left:20px; right:20px; bottom:19px; display:grid; gap:4px; padding-top:13px; border-top:1px solid rgba(244,241,232,.2); }
 .signal-visual-caption b { font:600 17px "Space Grotesk",sans-serif; }.signal-visual-caption span { color:#aaa79e; font-size:12px; }
 .signal-shortcuts { position:absolute; z-index:6; right:14px; top:68px; display:grid; gap:7px; width:min(230px,48%); }
@@ -79,7 +85,7 @@
   .signal-proof { gap:8px 13px; margin-top:22px; font-size:8px; }
   .signal-visual { min-height:440px; }
   .signal-orbit { top:42%; }.signal-core { top:42%; }
-  .signal-node { font-size:8px; }.signal-node-a { left:26%; top:18%; }.signal-node-b { right:12.5%; top:42%; }.signal-node-c { left:24%; top:64%; }
+  .signal-node { font-size:8px; }.signal-node-a { left:26%; top:18%; }.signal-node-b { right:12.5%; top:42%; flex-direction:row-reverse; }.signal-node-c { left:24%; top:64%; }
   .signal-shortcuts { top:auto; right:10px; bottom:72px; width:min(210px,58%); }
   .signal-shortcuts a { padding:9px 10px !important; }
   .signal-visual-caption { bottom:16px; left:13px; right:13px; }.signal-visual-caption b { font-size:15px; }.signal-visual-caption span { max-width:38ch; font-size:11px; }
@@ -93,7 +99,7 @@
 }
 @media (prefers-reduced-motion:reduce) {
   .signal-eyebrow i,.signal-live i,.signal-orbit,.signal-core { animation:none !important; }
-  .signal-shortcuts a,.signal-actions .signal-primary span { transition:none !important; }
+  .signal-shortcuts a,.signal-actions .signal-primary span,.signal-node,.signal-route-focus { transition:none !important; }
   .motion-target { opacity:1 !important; transform:none !important; clip-path:none !important; }
   .signal-fluid-glow,.signal-fluid-mask { display:none !important; }
 }

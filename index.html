@@ -2676,7 +2676,7 @@ dialog.session-chat-dialog[open] {
   .tabbar a[aria-current="page"]::after { bottom: 0; height: 3px; background: #FFE94A !important; }
 }
 </style>
-    <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-fluidreveal">
+    <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-bearingroute">
     <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
     <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-tasteinteractions">
     <link rel="stylesheet" href="assets/mentor-orbit.css?v=20261206-meridianorbit">
@@ -2705,14 +2705,14 @@ dialog.session-chat-dialog[open] {
             </div>
             <div class="signal-proof"><span><b>01</b> Learn from a few steps ahead</span><span><b>02</b> Find your next move together</span></div>
           </div>
-          <div class="signal-visual public-journey-visual" aria-hidden="true">
-            <canvas class="signal-fluid-glow" aria-hidden="true"></canvas><canvas class="signal-fluid-mask" aria-hidden="true"></canvas>
-            <div class="signal-visual-kicker"><span>MERIDIAN / YOUR JOURNEY</span><span class="signal-live"><i></i> MOVE TO REVEAL</span></div>
+          <div class="signal-visual public-journey-visual">
+            <div class="signal-visual-kicker"><span>MERIDIAN / YOUR JOURNEY</span><span class="signal-live"><i></i> CHOOSE A BEARING</span></div>
             <div class="signal-orbit signal-orbit-outer"></div><div class="signal-orbit signal-orbit-inner"></div>
             <div class="signal-route signal-route-one"></div><div class="signal-route signal-route-two"></div>
-            <span class="signal-node signal-node-a"><i></i><b>WHERE YOU ARE</b></span>
-            <span class="signal-node signal-node-b"><i></i><b>WHAT’S NEXT</b></span>
-            <span class="signal-node signal-node-c"><i></i><b>PEER GUIDANCE</b></span>
+            <div class="signal-route-focus" aria-hidden="true"></div>
+            <button class="signal-node signal-node-a" type="button" aria-pressed="false"><i></i><b>WHERE YOU ARE</b></button>
+            <button class="signal-node signal-node-b" type="button" aria-pressed="false"><i></i><b>WHAT’S NEXT</b></button>
+            <button class="signal-node signal-node-c" type="button" aria-pressed="false"><i></i><b>PEER GUIDANCE</b></button>
             <div class="signal-core"><img class="meridian-orbital-mark" src="assets/brand/meridian-wordmark-white.svg" alt=""><i></i></div>
             <div class="signal-visual-caption"><b>Someone’s been here before.</b><span>They can help you find your bearings.</span></div>
           </div>
@@ -3072,6 +3072,6 @@ dialog.session-chat-dialog[open] {
     <script src="assets/mentor-orbit.js?v=20261206-meridianorbit"></script>
     <script src="assets/meridian-top-dock.js?v=20261206-meridiandock"></script>
     <script src="app.js?v=20261206-meridianfeed"></script>
-    <script src="assets/meridian-motion.js?v=20261206-insidestory" defer></script>
+    <script src="assets/meridian-motion.js?v=20261206-bearingroute" defer></script>
   </body>
 </html>
