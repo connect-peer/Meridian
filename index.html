@@ -2453,7 +2453,7 @@ header nav #meridianNotificationBell:hover { background: #1A1A1A !important; }
 .profile-step-brand .auth-brand-wordmark { width:min(210px, 62vw); }
 .startup-loader { background:#000; }
 .startup-brand { width:min(760px, 88vw); gap:16px; }
-.startup-brand .brand-banner { display:block; width:100%; height:auto; }
+.startup-brand .brand-banner { display:block; width:min(560px,78vw); height:auto; background:transparent; }
 .startup-brand .startup-spinner { border-color:rgba(255,255,255,.25); border-top-color:#ffe94a; }
 @media (max-width:700px) {
   .brand-wordmark { width:clamp(104px, 32vw, 140px); }
@@ -2678,7 +2678,7 @@ dialog.session-chat-dialog[open] {
 </style>
     <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-fluidreveal">
     <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
-    <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-loadingfluid2">
+    <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-transparentloaderlogo">
     <link rel="stylesheet" href="assets/threeui-3d-paper/meridian-paper.css?v=0f64e6ba2d5f">
   </head>
   <body>
@@ -2764,7 +2764,7 @@ dialog.session-chat-dialog[open] {
         </nav>
       </div>
     </header>
-    <div class="startup-loader" id="startupLoader" role="status" aria-live="polite"><div class="startup-brand"><img class="brand-banner" src="assets/brand/meridian-banner-1500x500.svg" alt="Meridian"><span class="startup-spinner"></span><span class="startup-caption">Find your bearings. Ask someone who’s been there.</span></div></div>
+    <div class="startup-loader" id="startupLoader" role="status" aria-live="polite"><div class="startup-brand"><img class="brand-banner" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"><span class="startup-spinner"></span><span class="startup-caption">Find your bearings. Ask someone who’s been there.</span></div></div>
 
     <div class="app-layout">
       <nav class="app-rail" aria-label="Main navigation">
