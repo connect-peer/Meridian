@@ -20,7 +20,6 @@
 .signal-eyebrow i,.signal-live i { width:8px; height:8px; border-radius:50% !important; background:var(--signal-yellow); box-shadow:0 0 17px rgba(255,196,0,.95) !important; animation:signal-pulse 1.8s ease-in-out infinite; }
 #homeTitle { display:block; max-width:10.5ch; margin:0; font:700 clamp(58px,8.4vw,132px)/.9 "Space Grotesk",Inter,sans-serif; letter-spacing:-.085em; text-wrap:balance; }
 .find-page-heading #homeTitle { width:auto; max-width:none; margin:12px 0 8px; font:600 clamp(38px,6vw,74px)/1 "Space Grotesk",Inter,sans-serif; letter-spacing:-.06em; }
-#homeTitle::after { content:""; display:inline-block; width:.105em; height:.72em; margin-left:.075em; vertical-align:-.015em; background:var(--signal-yellow); box-shadow:0 0 24px rgba(255,196,0,.6) !important; }
 #homeIntro { max-width:43ch; margin:26px 0 28px; color:#d0cdc4; font-size:clamp(16px,1.4vw,20px); line-height:1.55; }
 .signal-actions { display:flex; flex-wrap:wrap; align-items:center; gap:11px; }
 .signal-actions .btn { min-height:54px; padding:14px 20px; font-size:15px; }
