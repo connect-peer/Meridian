@@ -232,7 +232,7 @@
     } finally { loading = false; }
   }
   function setMentors(mentors) {
-    latestMentors = (mentors || []).filter(function (mentor) { return mentor && mentor.verified && !mentor.me; });
+    latestMentors = (mentors || []).filter(function (mentor) { return mentor && mentor.verified; });
     if (count) count.textContent = latestMentors.length > MAX_CARDS ? "Showing " + MAX_CARDS + " of " + latestMentors.length + " Mentors" : latestMentors.length + (latestMentors.length === 1 ? " verified Mentor" : " verified Mentors");
     var signature = latestMentors.slice(0, MAX_CARDS).map(function (mentor) { return [mentor.user_id, mentor.n, mentor.g, (mentor.s || []).join("|")].join("~"); }).join("\n");
     var changed = signature !== mentorSignature; mentorSignature = signature;

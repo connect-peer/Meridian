@@ -164,8 +164,10 @@ function draw() {
   list.sort(function (a, b) {
     return (b.matchScore || 0) - (a.matchScore || 0) || (b.blue ? 1 : 0) - (a.blue ? 1 : 0);
   });
-  if (window.MeridianMentorOrbit) window.MeridianMentorOrbit.setMentors(list.filter(function (mentor) { return !mentor.me && mentor.verified; }));
+  var orbitMentors = list.filter(function (mentor) { return mentor.verified && (!mentor.me || canLearn(user)); });
+  if (window.MeridianMentorOrbit) window.MeridianMentorOrbit.setMentors(orbitMentors);
   var featured = list.find(function (mentor) { return !mentor.me && mentor.verified; });
+  if (!featured && canLearn(user)) featured = list.find(function (mentor) { return mentor.me && mentor.verified; });
   var featuredPanel = document.getElementById("featuredMentorSpotlight");
   if (featuredPanel) {
     if (featured) {
@@ -173,7 +175,7 @@ function draw() {
       featuredPanel.hidden = false;
       if (featuredPanel.dataset.featuredMentor !== String(featured.user_id)) {
         featuredPanel.dataset.featuredMentor = String(featured.user_id);
-        featuredPanel.innerHTML = '<div class="featured-mentor-copy"><span class="community-kicker">FEATURED MENTOR</span><h2>' + esc(publicName(featured.n)) + '</h2><p class="featured-mentor-meta">Class ' + esc(String(featured.g || "").replace(/^Class\s*/i, "")) + (featured.s && featured.s.length ? ' · ' + esc(featured.s.slice(0, 3).join(" · ")) : '') + '</p><p>' + esc(featured.h || "Someone a few steps ahead, ready to share what they have learned.") + '</p><div class="featured-mentor-actions"><button type="button" class="btn ghost" data-featured-open="' + featuredIndex + '">Explore journey</button><button type="button" class="btn" data-featured-book="' + featuredIndex + '">Book a Bearings call</button></div></div>' + meridianPaperFrame(featured, [], "featured");
+        featuredPanel.innerHTML = '<div class="featured-mentor-copy"><span class="community-kicker">FEATURED MENTOR</span><h2>' + esc(publicName(featured.n)) + '</h2><p class="featured-mentor-meta">Class ' + esc(String(featured.g || "").replace(/^Class\s*/i, "")) + (featured.s && featured.s.length ? ' · ' + esc(featured.s.slice(0, 3).join(" · ")) : '') + '</p><p>' + esc(featured.h || "Someone a few steps ahead, ready to share what they have learned.") + '</p><div class="featured-mentor-actions"><button type="button" class="btn ghost" data-featured-open="' + featuredIndex + '">Explore journey</button>' + (featured.me ? '' : '<button type="button" class="btn" data-featured-book="' + featuredIndex + '">Book a Bearings call</button>') + '</div></div>' + meridianPaperFrame(featured, [], "featured");
       }
     } else {
       featuredPanel.hidden = true;
