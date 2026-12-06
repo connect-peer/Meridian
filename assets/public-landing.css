@@ -11,7 +11,7 @@ body.public-mode > footer { display:none !important; }
 .public-brand img { display:block; width:170px; height:auto; }
 .public-header-actions { display:flex; align-items:center; gap:12px; }
 .public-header-actions button { min-height:42px; padding:10px 16px; border:1px solid rgba(244,241,232,.38); background:transparent; color:#f4f1e8; font:600 14px Inter,sans-serif; cursor:pointer; }
-.public-header-actions .public-join { display:flex; align-items:center; gap:18px; border-color:#ffc400; background:#ffc400; color:#0b0b0c; }
+.public-header-actions .public-join { display:flex; align-items:center; gap:18px; border-color:#ffe94a; background:#ffe94a; color:#0b0b0c; }
 .public-join span { font-size:18px; }
 .public-shell { width:min(100%,1600px); margin:0 auto; padding:0 32px; }
 .public-hero { width:100%; min-height:min(790px,calc(100svh - 82px)); padding:clamp(64px,9vh,118px) 8px 84px; }
@@ -21,7 +21,7 @@ body.public-mode > footer { display:none !important; }
 .public-hero-copy > p { max-width:43ch; margin:27px 0 28px; color:#c9c5bc; font-size:clamp(16px,1.35vw,20px); line-height:1.65; }
 .public-hero .signal-actions { gap:12px; }
 .public-hero .signal-actions button { min-height:52px; padding:14px 19px; }
-.public-hero .signal-actions .signal-primary { border:1px solid #ffc400; background:#ffc400; color:#0b0b0c; }
+.public-hero .signal-actions .signal-primary { border:1px solid #ffe94a; background:#ffe94a; color:#0b0b0c; }
 .public-hero .signal-actions .ghost { border-color:rgba(244,241,232,.48); background:rgba(11,11,12,.45); color:#f4f1e8; }
 .public-hero .signal-proof { gap:10px 22px; margin-top:32px; }
 .public-journey-visual { min-height:550px; }
@@ -37,7 +37,7 @@ body.public-mode > footer { display:none !important; }
 .public-feature p { max-width:36ch; margin:0; color:#b8b4aa; line-height:1.6; }
 .public-final-cta { display:flex; align-items:center; justify-content:space-between; gap:24px; margin:0 8px 82px; padding:35px 0; border-top:1px solid rgba(244,241,232,.24); border-bottom:1px solid rgba(244,241,232,.24); }
 .public-final-cta h2 { margin-bottom:0; }
-.public-final-cta .signal-primary { min-height:50px; padding:14px 19px; border:1px solid #ffc400; background:#ffc400; color:#0b0b0c; font-weight:700; }
+.public-final-cta .signal-primary { min-height:50px; padding:14px 19px; border:1px solid #ffe94a; background:#ffe94a; color:#0b0b0c; font-weight:700; }
 .public-footer { display:flex; align-items:center; justify-content:space-between; gap:20px; width:min(100% - 64px,1600px); min-height:82px; margin:0 auto; border-top:1px solid rgba(244,241,232,.2); color:#9b978e; font-size:13px; }
 .public-footer img { width:126px; height:auto; }
 .auth-return-home { display:block; margin-top:14px; color:#b8b4aa; }
