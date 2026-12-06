@@ -164,6 +164,7 @@ function draw() {
   list.sort(function (a, b) {
     return (b.matchScore || 0) - (a.matchScore || 0) || (b.blue ? 1 : 0) - (a.blue ? 1 : 0);
   });
+  if (window.MeridianMentorOrbit) window.MeridianMentorOrbit.setMentors(list.filter(function (mentor) { return !mentor.me && mentor.verified; }));
   var featured = list.find(function (mentor) { return !mentor.me && mentor.verified; });
   var featuredPanel = document.getElementById("featuredMentorSpotlight");
   if (featuredPanel) {

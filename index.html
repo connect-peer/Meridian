@@ -2679,6 +2679,7 @@ dialog.session-chat-dialog[open] {
     <link rel="stylesheet" href="assets/meridian-motion.css?v=20261206-fluidreveal">
     <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
     <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-tasteinteractions">
+    <link rel="stylesheet" href="assets/mentor-orbit.css?v=20261206-meridianorbit">
     <link rel="stylesheet" href="assets/threeui-3d-paper/meridian-paper.css?v=0f64e6ba2d5f">
   </head>
   <body>
@@ -2822,6 +2823,21 @@ dialog.session-chat-dialog[open] {
           <div class="chips" id="chips" role="group" aria-label="Filter by guidance area"></div>
         </div>
         <div class="quota"><span id="count"></span><span>Choose a Mentor and book a Bearings call</span></div>
+        <section class="mentor-orbit" aria-label="Optional visual mentor browser">
+          <button class="mentor-orbit-toggle" id="mentorOrbitToggle" type="button" aria-expanded="false" aria-controls="mentorOrbitPanel">
+            <span class="mentor-orbit-toggle-mark" aria-hidden="true">◎</span>
+            <span><b>Explore in orbit</b><small>A visual way to browse verified Mentors</small></span>
+            <span class="mentor-orbit-toggle-arrow" aria-hidden="true">＋</span>
+          </button>
+          <div class="mentor-orbit-panel" id="mentorOrbitPanel" hidden>
+            <div class="mentor-orbit-heading"><div><span class="community-kicker">MERIDIAN MENTOR ORBIT</span><h2>Find your next guide</h2><p>Drag to turn the orbit. Select a Mentor to open their Journey map.</p></div><span class="mentor-orbit-count" id="mentorOrbitCount"></span></div>
+            <div class="mentor-orbit-stage" id="mentorOrbitStage">
+              <canvas id="mentorOrbitCanvas" aria-label="Orbit of verified Meridian Mentors. Drag to rotate and select a card to open a Journey map." role="img"></canvas>
+              <div class="mentor-orbit-empty" id="mentorOrbitEmpty" hidden>No verified Mentors match these filters yet. Change a filter or browse the list below.</div>
+              <p class="mentor-orbit-hint" id="mentorOrbitHint">Drag to explore · select a Mentor to open their Journey map</p>
+            </div>
+          </div>
+        </section>
         <div class="grid" id="grid"></div>
       </div>
 
@@ -3048,7 +3064,8 @@ dialog.session-chat-dialog[open] {
     <dialog id="dlg" aria-labelledby="dt"><div id="dbody"></div></dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
     <script src="supabase-config.js"></script>
-    <script src="app.js?v=20261206-tasteinteractions"></script>
+    <script src="assets/mentor-orbit.js?v=20261206-meridianorbit"></script>
+    <script src="app.js?v=20261206-mentororbit"></script>
     <script src="assets/meridian-motion.js?v=20261206-insidestory" defer></script>
   </body>
 </html>
