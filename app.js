@@ -192,6 +192,9 @@ function draw() {
   grid.innerHTML = directoryList.length ? directoryList
     .map(function (t) {
       var i = tutors.indexOf(t);
+      var insight = guidance && t.matchReason
+        ? "A possible fit: " + t.matchReason + "."
+        : t.s.length ? "Guidance in " + t.s.slice(0, 2).join(" and ") + ". Explore their Journey map for their own choices and lessons." : "Explore the Journey map to see what this Mentor has learned.";
       return (
         '<article class="card" data-profile-index="' + i + '" tabindex="0" aria-label="View ' + esc(t.me ? t.n : publicName(t.n)) + ' Journey map"><div class="body">' +
         '<div class="av" aria-hidden="true">' +
@@ -203,7 +206,7 @@ function draw() {
         (t.verified ? ' <span class="verify-badge">Verified</span>' : t.me ? ' <span class="verify-review-state">' + esc(t.verificationStatus || "Not verified") + '</span>' : '') +
         '</span>' + (t.verified && t.available ? '<span class="tutor-online" title="Available"></span>' : '') + '</h3>' +
         '<div class="sub"><span class="mentor-card-grade">' + esc(t.g) + '</span><span class="mentor-card-headline">' + esc(t.h) + '</span>' + ((t.state || t.city) ? '<span class="mentor-card-city">' + esc(t.state || t.city) + '</span>' : '') + '</div>' +
-        (guidance && !t.me && list.indexOf(t) < 3 ? '<p class="muted mentor-match-reason">Suggested for you · ' + esc(t.matchReason) + '</p>' : '') +
+        (!t.me ? '<p class="muted mentor-match-reason mentor-card-insight"><span>WHY THIS GUIDE</span>' + esc(insight) + '</p>' : '') +
         '<div class="tags">' +
         t.s.slice(0, 2)
           .map(function (s) {
@@ -3456,6 +3459,11 @@ function route() {
   document.body.classList.toggle("home-feed", h === "feed");
   document.querySelectorAll("[data-v]").forEach(function (el) {
     el.hidden = el.dataset.v.split(" ").indexOf(h) < 0;
+    el.classList.remove("meridian-route-enter");
+    if (!el.hidden && h !== "welcome" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      void el.offsetWidth;
+      el.classList.add("meridian-route-enter");
+    }
   });
   document.dispatchEvent(new CustomEvent("meridian:view-change", { detail: { route: h } }));
   document.querySelectorAll("iframe[data-meridian-paper]").forEach(function (frame) {
