@@ -32,11 +32,11 @@
 .signal-visual-kicker { position:absolute; z-index:5; top:18px; left:19px; right:19px; display:flex; align-items:center; justify-content:space-between; color:#aaa79e; font-size:9px; }
 .signal-live { display:flex; align-items:center; gap:7px; color:var(--signal-yellow); }
 .signal-live i { width:6px; height:6px; }
-.signal-orbit { position:absolute; left:50%; top:44%; border:1px solid rgba(255,196,0,.36); border-radius:50% !important; transform:translate(-50%,-50%); }
-.signal-orbit-outer { width:min(75%,390px); aspect-ratio:1; animation:signal-orbit 28s linear infinite; }
+.signal-orbit { position:absolute; left:50%; top:44%; border:1px solid rgba(255,196,0,.82); border-radius:50% !important; transform:translate(-50%,-50%); box-shadow:0 0 14px rgba(255,196,0,.22),inset 0 0 14px rgba(255,196,0,.08) !important; }
+.signal-orbit-outer { width:min(75%,390px); aspect-ratio:1; border-color:rgba(255,196,0,.95); animation:signal-orbit 28s linear infinite; }
 .signal-orbit-outer::before,.signal-orbit-outer::after { position:absolute; content:""; width:8px; height:8px; border-radius:50% !important; background:var(--signal-yellow); box-shadow:0 0 22px rgba(255,196,0,1) !important; }
 .signal-orbit-outer::before { top:15%; left:13%; }.signal-orbit-outer::after { right:3%; bottom:26%; width:5px; height:5px; }
-.signal-orbit-inner { width:min(57%,290px); aspect-ratio:1; border-style:dashed; border-color:rgba(244,241,232,.25); animation:signal-orbit 36s linear infinite reverse; }
+.signal-orbit-inner { width:min(57%,290px); aspect-ratio:1; border-style:dashed; border-color:rgba(255,196,0,.72); animation:signal-orbit 36s linear infinite reverse; }
 .signal-core { position:absolute; z-index:3; left:50%; top:44%; display:grid; place-items:center; width:clamp(96px,13vw,156px); aspect-ratio:1; border:1px solid rgba(255,196,0,.95); border-radius:50% !important; background:radial-gradient(circle at 34% 28%,rgba(255,196,0,.48),rgba(31,23,0,.94) 62%); box-shadow:0 0 72px rgba(255,196,0,.38),inset 0 0 32px rgba(255,196,0,.3) !important; transform:translate(-50%,-50%); animation:signal-float 5.5s ease-in-out infinite; }
 .signal-core::before { position:absolute; content:""; inset:-11px; border:1px solid rgba(255,196,0,.36); border-radius:50% !important; }
 .meridian-orbital-mark { position:relative; z-index:1; display:block; width:73%; height:81%; overflow:visible; fill:var(--signal-cream); filter:drop-shadow(0 0 12px rgba(255,196,0,.4)); }
