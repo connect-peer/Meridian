@@ -3421,7 +3421,7 @@ dlg.addEventListener("cancel", function (event) {
 var routes = ["welcome", "home", "feed", "profile", "doubts", "sessions", "pricing", "me", "settings", "dashboard"],
   names = {
     welcome: "Meridian",
-    home: "Mentors",
+    home: "Find Mentors",
     feed: "Feed",
     profile: "Tutor profile",
     doubts: "Doubts",
@@ -3437,17 +3437,17 @@ function route() {
     h = "welcome";
     if (location.hash) history.replaceState(null, document.title, location.pathname + location.search);
   } else if (!h || h === "welcome") {
-    h = "home";
-    if (location.hash !== "#home") history.replaceState(null, document.title, location.pathname + location.search + "#home");
+    h = "feed";
+    if (location.hash !== "#feed") history.replaceState(null, document.title, location.pathname + location.search + "#feed");
   }
   // Keep old mentor links working after making the directory the home page.
   if (h === "tutors") h = "home";
-  if (routes.indexOf(h) < 0) h = "home";
-  if (h === "profile" && !activeTutorProfile) h = "home";
+  if (routes.indexOf(h) < 0) h = "feed";
+  if (h === "profile" && !activeTutorProfile) h = "feed";
   var isStudent = canLearn(user);
   if (isStudent && studentEntryPending) {
     studentEntryPending = false;
-    h = canMentor(user) && activeWorkspace === "mentor" ? "dashboard" : "home";
+    h = canMentor(user) && activeWorkspace === "mentor" ? "dashboard" : "feed";
     if (location.hash !== "#" + h) history.replaceState(null, document.title, location.pathname + location.search + "#" + h);
   }
   if (h === "home" && canMentor(user) && !canLearn(user)) h = "dashboard";

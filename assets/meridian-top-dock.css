@@ -1,0 +1,53 @@
+header nav.meridian-header-nav {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; align-items: center;
+  justify-content: space-between; gap: 14px; overflow: visible; white-space: normal;
+}
+.meridian-top-dock {
+  display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-inline: auto;
+  padding: 5px; border: 1px solid #33332F; border-radius: 14px; background: #10100F;
+}
+.meridian-dock-brand {
+  display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px;
+  margin-right: 2px; border: 1px solid #3B3A32; border-radius: 9px; background: #171713;
+}
+.meridian-dock-brand img { display: block; width: 21px; height: 21px; object-fit: contain; }
+.meridian-dock-item {
+  --dock-grow: 0px; --dock-height-grow: 0px; --dock-lift: 0px; --dock-scale: 1;
+  display: inline-flex !important; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px;
+  min-width: calc(67px + var(--dock-grow)); min-height: calc(36px + var(--dock-height-grow));
+  padding: 0 13px; border: 1px solid transparent; border-radius: 9px; background: #151513;
+  color: #B8B4AA; font: 600 11px/1 "Space Mono", ui-monospace, monospace; letter-spacing: .09em;
+  text-decoration: none; text-transform: uppercase; white-space: nowrap;
+  transform: translateY(calc(-1 * var(--dock-lift))) scale(var(--dock-scale));
+  transform-origin: center bottom; transition: color .2s ease, background .2s ease, border-color .2s ease,
+    transform .24s cubic-bezier(.2,.8,.2,1), min-width .24s cubic-bezier(.2,.8,.2,1), min-height .24s cubic-bezier(.2,.8,.2,1);
+}
+.meridian-dock-icon { display: inline-grid; place-items: center; width: 14px; height: 14px; flex: 0 0 14px; }
+.meridian-dock-icon svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.meridian-dock-item:hover, .meridian-dock-item:focus-visible { color: #F4F1E8; border-color: #48473D; outline: none; }
+.meridian-dock-item[aria-current="page"] { background: #FFE94A; border-color: #FFE94A; color: #080808; }
+.meridian-dock-item[hidden] { display: none !important; }
+.meridian-nav-tools { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 9px; margin-left: auto; }
+.meridian-header-nav .account-menu { z-index: 60; }
+@media (max-width: 980px) and (min-width: 761px) {
+  header .wrap { gap: 12px; padding-inline: 14px; }
+  header .logo .brand-wordmark { width: 120px; }
+  header nav.meridian-header-nav { gap: 8px; }
+  .meridian-top-dock { gap: 3px; padding: 4px; }
+  .meridian-dock-brand { flex-basis: 30px; width: 30px; height: 32px; }
+  .meridian-dock-item { min-width: 54px; min-height: 34px; padding-inline: 8px; gap: 5px; font-size: 10px; }
+  .meridian-dock-icon, .meridian-dock-icon svg { width: 12px; height: 12px; }
+  .meridian-nav-tools { gap: 6px; }
+}
+@media (max-width: 760px) {
+  header nav.meridian-header-nav { width: auto; flex: 0 0 auto; justify-content: flex-end; gap: 6px; }
+  .meridian-nav-tools { margin-left: 0; gap: 6px; }
+  .meridian-nav-tools .meridian-notification-trigger { display: inline-flex !important; }
+  .meridian-nav-tools #btnTutor, .meridian-nav-tools [data-workspace-switch] { display: none !important; }
+}
+@media (max-width: 640px) {
+  .meridian-top-dock { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meridian-dock-item { transition: none; }
+}
