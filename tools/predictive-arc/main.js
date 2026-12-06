@@ -4,35 +4,56 @@ import { PredictiveArcCanvas } from "@designcodeio/threeui/components/Predictive
 import { StructureFlowCollection } from "@designcodeio/threeui/components/StructureFlowCollection";
 import "@designcodeio/threeui/style.css";
 
-const mount = document.getElementById("meridianPredictiveArc");
+let predictiveRoot = null;
+let dimensionalRoot = null;
 
-if (mount) {
-  createRoot(mount).render(
-    React.createElement(
-      "div",
-      { className: "shader-frame" },
-      React.createElement(PredictiveArcCanvas, {
-        variant: "predictive",
-        mode: "dark",
-        speed: 1.0,
-        hue: 0,
-        saturation: 1.0,
-        brightness: 1.0,
-      }),
-    ),
-  );
+function syncPublicEffects() {
+  const publicMode = document.body.classList.contains("public-mode");
+  const mount = document.getElementById("meridianPredictiveArc");
+  const dimensionalMount = document.getElementById("meridianDimensionalField");
+
+  if (publicMode) {
+    if (mount && !predictiveRoot) {
+      predictiveRoot = createRoot(mount);
+      predictiveRoot.render(
+        React.createElement(
+          "div",
+          { className: "shader-frame" },
+          React.createElement(PredictiveArcCanvas, {
+            variant: "predictive",
+            mode: "dark",
+            speed: 1.0,
+            hue: 0,
+            saturation: 1.0,
+            brightness: 1.0,
+          }),
+        ),
+      );
+    }
+    if (dimensionalMount && !dimensionalRoot) {
+      dimensionalRoot = createRoot(dimensionalMount);
+      dimensionalRoot.render(
+        React.createElement(StructureFlowCollection, {
+          variant: "dimensional-field",
+          hue: 0,
+          saturation: 1.0,
+          brightness: 1.0,
+          trackPointerHover: true,
+        }),
+      );
+    }
+    return;
+  }
+
+  if (predictiveRoot) {
+    predictiveRoot.unmount();
+    predictiveRoot = null;
+  }
+  if (dimensionalRoot) {
+    dimensionalRoot.unmount();
+    dimensionalRoot = null;
+  }
 }
 
-const dimensionalMount = document.getElementById("meridianDimensionalField");
-
-if (dimensionalMount) {
-  createRoot(dimensionalMount).render(
-    React.createElement(StructureFlowCollection, {
-      variant: "dimensional-field",
-      hue: 0,
-      saturation: 1.0,
-      brightness: 1.0,
-      trackPointerHover: true,
-    }),
-  );
-}
+document.addEventListener("meridian:public-mode-change", syncPublicEffects);
+syncPublicEffects();

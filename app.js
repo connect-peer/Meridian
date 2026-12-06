@@ -747,10 +747,8 @@ async function syncAuthUser(authUser) {
     paintSign();
     paintRoleUI();
     drawFeed();
-    if (location.hash !== "#home") {
-      history.replaceState(null, document.title, location.pathname + location.search + "#home");
-      route();
-    }
+    if (location.hash) history.replaceState(null, document.title, location.pathname + location.search);
+    route();
     if (typeof drawMe === "function" && curRoute === "me") drawMe();
     return;
   }
@@ -864,7 +862,7 @@ function showProfileLoadError(error) {
     var session = await supabaseClient.auth.getSession();
     if (session.error) showProfileLoadError(session.error);
     else if (session.data.session) await syncAuthUser(session.data.session.user);
-    else { showAuthForm("signin"); }
+    else { route(); }
   };
   document.getElementById("profileErrorSignOut").onclick = signOutToLanding;
 }
@@ -971,7 +969,7 @@ function showAuthForm(mode) {
       ? 'Already have an account? <button class="text-button" id="switchAuth">Sign in</button>'
       : 'New to Meridian? <button class="text-button" id="switchAuth">Create an account</button>') +
     (signingUp ? "" : '<br><button class="text-button" id="forgotPassword">Forgot password?</button>') +
-    '</p></section>' +
+    '</p><button class="text-button auth-return-home" id="backToLanding" type="button">← Back to Meridian</button></section>' +
     '<aside class="auth-brand-panel" aria-label="About Meridian"><div class="auth-brand-top"><img class="auth-brand-wordmark" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"></div>' +
     '<div class="auth-brand-copy"><div class="auth-brand-eyebrow">Learn together, move forward</div><h2>Good guidance starts peer to peer.</h2>' +
     '<p>Meet learners who understand your classes, questions, and goals. Share what you know and get unstuck together.</p>' +
@@ -980,6 +978,7 @@ function showAuthForm(mode) {
     '<div class="auth-feature"><b>✓</b><span><strong>Book a Bearings call</strong> with a verified Mentor</span></div></div></div>' +
     '<div class="auth-brand-foot">A peer-learning community</div></aside>';
   if (!dlg.open) dlg.showModal();
+  document.getElementById("backToLanding").onclick = function () { dlg.close(); route(); };
   document.getElementById("switchAuth").onclick = function () {
     showAuthForm(signingUp ? "signin" : "signup");
   };
@@ -1057,7 +1056,7 @@ function showAuthForm(mode) {
   };
 }
 
-function openSign() {
+function openSign(mode) {
   if (!supabaseClient) {
     dlg.classList.remove("auth-screen");
     dbody.innerHTML =
@@ -1086,7 +1085,7 @@ function openSign() {
     document.getElementById("so").onclick = signOutToLanding;
     return;
   }
-  showAuthForm("signin");
+  showAuthForm(mode || "signin");
 }
 
 async function signOutToLanding() {
@@ -1111,10 +1110,9 @@ async function signOutToLanding() {
     openR = {};
     paintSign();
     paintRoleUI();
-    history.replaceState(null, document.title, location.pathname + location.search + "#home");
+    history.replaceState(null, document.title, location.pathname + location.search);
     route();
     if (dlg.open) dlg.close();
-    showAuthForm("signin");
     window.setTimeout(function () { signingOutInApp = false; }, 1200);
   } catch (error) {
     var currentMessage = document.getElementById("accountErr") || document.getElementById("profileLoadErr");
@@ -1461,10 +1459,9 @@ if (
       await syncAuthUser(session ? session.user : null);
       if (_event === "PASSWORD_RECOVERY") showPasswordUpdateForm();
       else if (_event === "SIGNED_OUT") {
-        history.replaceState(null, document.title, location.pathname + location.search + "#home");
+        history.replaceState(null, document.title, location.pathname + location.search);
         route();
         if (dlg.open) dlg.close();
-        showAuthForm("signin");
       }
     }, 0);
   });
@@ -1473,13 +1470,11 @@ if (
     if (passwordRecoveryPending) {
       passwordRecoveryPending = false;
       showPasswordUpdateForm();
-    } else if (!session) {
-      showAuthForm("signin");
     }
     hideStartupLoader();
   }).catch(function (error) {
     console.error("Could not restore Meridian session:", error.message);
-    if (!user) showAuthForm("signin");
+    if (!user) route();
     hideStartupLoader();
   });
   window.setTimeout(hideStartupLoader, 12000);
@@ -3339,8 +3334,9 @@ dlg.addEventListener("close", function () {
 dlg.addEventListener("cancel", function (event) {
   if (dlg.dataset.setupRequired === "true") event.preventDefault();
 });
-var routes = ["home", "feed", "profile", "doubts", "sessions", "pricing", "me", "settings", "dashboard"],
+var routes = ["welcome", "home", "feed", "profile", "doubts", "sessions", "pricing", "me", "settings", "dashboard"],
   names = {
+    welcome: "Meridian",
     home: "Mentors",
     feed: "Feed",
     profile: "Tutor profile",
@@ -3353,6 +3349,13 @@ var routes = ["home", "feed", "profile", "doubts", "sessions", "pricing", "me", 
   };
 function route() {
   var h = location.hash.replace("#", "");
+  if (!user) {
+    h = "welcome";
+    if (location.hash) history.replaceState(null, document.title, location.pathname + location.search);
+  } else if (!h || h === "welcome") {
+    h = "home";
+    if (location.hash !== "#home") history.replaceState(null, document.title, location.pathname + location.search + "#home");
+  }
   // Keep old mentor links working after making the directory the home page.
   if (h === "tutors") h = "home";
   if (routes.indexOf(h) < 0) h = "home";
@@ -3368,6 +3371,8 @@ function route() {
   if (h === "dashboard" && canLearn(user) && canMentor(user) && activeWorkspace !== "mentor") h = "home";
   if (h === "dashboard" && !canMentor(user)) h = "home";
   curRoute = h;
+  document.body.classList.toggle("public-mode", !user);
+  document.dispatchEvent(new Event("meridian:public-mode-change"));
   document.body.classList.toggle("home-feed", h === "feed");
   document.querySelectorAll("[data-v]").forEach(function (el) {
     el.hidden = el.dataset.v.split(" ").indexOf(h) < 0;
@@ -3376,7 +3381,7 @@ function route() {
     if (a.dataset.nav === (h === "profile" ? "home" : h)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  document.title = names[h] + " | Meridian";
+  document.title = h === "welcome" ? "Meridian — Find your bearings" : names[h] + " | Meridian";
   if (h === "doubts") {
     if (user) loadDoubtsFromSupabase();
     else drawFeed();
@@ -3395,6 +3400,12 @@ dlg.addEventListener("cancel", function (event) {
 });
 drawFeed();
 route();
+document.addEventListener("click", function (event) {
+  var trigger = event.target.closest("[data-auth-open]");
+  if (!trigger) return;
+  event.preventDefault();
+  openSign(trigger.dataset.authOpen);
+});
 fetch("config/version.json", { cache: "no-store" }).then(function (response) {
   if (!response.ok) throw new Error("Version file unavailable");
   return response.json();

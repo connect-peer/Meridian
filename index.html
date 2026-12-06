@@ -2678,8 +2678,56 @@ dialog.session-chat-dialog[open] {
 </style>
     <link rel="stylesheet" href="assets/threeui-predictive-arc/threeui-predictive-arc.css">
     <link rel="stylesheet" href="assets/meridian-motion.css">
+    <link rel="stylesheet" href="assets/public-landing.css">
   </head>
   <body>
+    <section id="publicLanding" class="public-landing" data-v="welcome" hidden aria-labelledby="publicLandingTitle">
+      <header class="public-header">
+        <a class="public-brand" href="#" aria-label="Meridian home"><img src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"></a>
+        <div class="public-header-actions">
+          <button class="public-signin" type="button" data-auth-open="signin">Sign in</button>
+          <button class="public-join" type="button" data-auth-open="signup">Join Meridian <span aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+      <main class="public-shell">
+        <section class="meridian-signal-hero public-hero" aria-labelledby="publicLandingTitle">
+          <div class="signal-canvas" id="meridianPredictiveArc" aria-hidden="true"></div>
+          <div class="signal-grid-glow" aria-hidden="true"></div>
+          <div class="signal-copy public-hero-copy">
+            <span class="signal-eyebrow"><i></i> GUIDANCE FROM A FEW STEPS AHEAD</span>
+            <h1 id="publicLandingTitle">You don’t have to figure it out alone.</h1>
+            <p>Find students who’ve been through your school stage, questions, and next steps. Get guidance from someone who understands the journey.</p>
+            <div class="signal-actions">
+              <button class="btn signal-primary" type="button" data-auth-open="signup">Get started <span aria-hidden="true">↗</span></button>
+              <button class="btn ghost" type="button" data-auth-open="signin">I already have an account</button>
+            </div>
+            <div class="signal-proof"><span><b>01</b> Learn from a few steps ahead</span><span><b>02</b> Find your next move together</span></div>
+          </div>
+          <div class="signal-visual public-journey-visual" aria-hidden="true">
+            <div class="signal-dimension-field" id="meridianDimensionalField"></div>
+            <div class="signal-visual-kicker"><span>MERIDIAN / YOUR JOURNEY</span><span class="signal-live"><i></i> ONE STEP AT A TIME</span></div>
+            <div class="signal-orbit signal-orbit-outer"></div><div class="signal-orbit signal-orbit-inner"></div>
+            <div class="signal-route signal-route-one"></div><div class="signal-route signal-route-two"></div>
+            <span class="signal-node signal-node-a"><i></i><b>WHERE YOU ARE</b></span>
+            <span class="signal-node signal-node-b"><i></i><b>WHAT’S NEXT</b></span>
+            <span class="signal-node signal-node-c"><i></i><b>PEER GUIDANCE</b></span>
+            <div class="signal-core"><span>M</span><i></i></div>
+            <div class="signal-visual-caption"><b>Someone’s been here before.</b><span>They can help you find your bearings.</span></div>
+          </div>
+          <div class="signal-bottomline" aria-hidden="true"><span>LEARN TOGETHER, MOVE FORWARD</span><span class="signal-bottom-rule"></span><span>MERIDIAN <b>↓</b></span></div>
+        </section>
+        <section class="public-how" aria-labelledby="publicHowTitle">
+          <div class="public-section-heading"><span class="community-kicker">A LITTLE HELP CHANGES A LOT</span><h2 id="publicHowTitle">Guidance that feels closer.</h2><p>Meridian brings peer support into one place, so the next step doesn’t have to feel like guesswork.</p></div>
+          <div class="public-feature-grid">
+            <article class="public-feature"><span>01 / FIND</span><h3>A Mentor who gets your stage</h3><p>Learn from verified students who have faced similar classes, goals, and decisions.</p></article>
+            <article class="public-feature"><span>02 / ASK</span><h3>Get unstuck together</h3><p>Ask a study question, share what you tried, and learn from your community.</p></article>
+            <article class="public-feature"><span>03 / GROW</span><h3>Move forward at your pace</h3><p>Build confidence through practical advice from people a few steps ahead.</p></article>
+          </div>
+        </section>
+        <section class="public-final-cta"><div><span class="community-kicker">YOUR NEXT STEP STARTS HERE</span><h2>Find your bearings.</h2></div><button class="btn signal-primary" type="button" data-auth-open="signup">Join Meridian <span aria-hidden="true">↗</span></button></section>
+      </main>
+      <footer class="public-footer"><img src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"><span>Learn together. Move forward.</span></footer>
+    </section>
     <header>
       <div class="wrap">
         <a class="logo" href="#home" aria-label="Meridian home"><img class="brand-wordmark" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"><span class="app-version" id="appVersion">v2.4.0</span></a>
@@ -2739,37 +2787,7 @@ dialog.session-chat-dialog[open] {
         <aside class="social-sidebar"><section class="social-side-card"><span class="community-kicker">YOUR COMMUNITY</span><h2>Grow by sharing</h2><p>Post a helpful explanation, a resource, or a quick study update. Keep personal details private.</p><div class="community-guideline">A useful post can help someone else make progress today.</div></section></aside>
       </section>
       <div class="wrap" data-v="home">
-        <section class="meridian-signal-hero" aria-labelledby="homeTitle">
-          <div class="signal-canvas" id="meridianPredictiveArc" aria-hidden="true"></div>
-          <div class="signal-grid-glow" aria-hidden="true"></div>
-          <div class="signal-copy">
-            <span class="signal-eyebrow"><i></i> GUIDANCE FROM A FEW STEPS AHEAD</span>
-            <h1 id="homeTitle">Find your Meridian Mentor</h1>
-            <p id="homeIntro">Find a verified Mentor by what you want help with. Open a Journey map to see their path and guidance areas.</p>
-            <div class="signal-actions" id="homeActions">
-              <button class="btn signal-primary" id="signalFindMentor" type="button">Find a mentor <span aria-hidden="true">↗</span></button>
-              <a class="btn ghost" href="#doubts">Ask a doubt</a>
-            </div>
-            <div class="signal-proof"><span><b>01</b> Find someone a step ahead</span><span><b>02</b> Learn from their real journey</span></div>
-          </div>
-          <div class="signal-visual" aria-label="A glowing journey map connecting learners" role="img">
-            <div class="signal-dimension-field" id="meridianDimensionalField" aria-hidden="true"></div>
-            <div class="signal-visual-kicker"><span>MERIDIAN / JOURNEY MAP</span><span class="signal-live"><i></i> ROUTE / OPEN</span></div>
-            <div class="signal-orbit signal-orbit-outer"></div><div class="signal-orbit signal-orbit-inner"></div>
-            <div class="signal-route signal-route-one"></div><div class="signal-route signal-route-two"></div>
-            <span class="signal-node signal-node-a"><i></i><b>YOUR START</b></span>
-            <span class="signal-node signal-node-b"><i></i><b>THE NEXT STEP</b></span>
-            <span class="signal-node signal-node-c"><i></i><b>YOUR MERIDIAN</b></span>
-            <div class="signal-core"><span>M</span><i></i></div>
-            <div class="signal-visual-caption"><b>Someone’s been here before.</b><span>Now you can learn from their path.</span></div>
-            <div class="homecards signal-shortcuts" id="homeCards">
-              <a href="#home"><b>Explore mentors</b><span>Find guidance by goal, subject, and location.</span></a>
-              <a href="#doubts"><b>Ask the community</b><span>Get unstuck with learners who understand.</span></a>
-              <a href="#feed"><b>Share what you know</b><span>Small lessons can move someone forward.</span></a>
-            </div>
-          </div>
-          <div class="signal-bottomline" aria-hidden="true"><span>NO ONE FIGURES IT OUT ALONE</span><span class="signal-bottom-rule"></span><span>FIND YOUR BEARINGS <b>↓</b></span></div>
-        </section>
+        <div class="find-page-heading"><span class="community-kicker">YOUR NEXT STEP</span><h1 id="homeTitle">Find a Meridian Mentor</h1><p id="homeIntro">Search for guidance by subject, goal, or location.</p></div>
         <section class="box meridian-matches" id="matchedMentors" hidden aria-live="polite">
           <div class="social-feed-title"><div><span class="community-kicker">MATCHED FOR YOU</span><h2>Meridian Mentors for your next step</h2></div></div>
           <p class="muted">These Journey maps fit your goals, class stage, language, and open times.</p>
