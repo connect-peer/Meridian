@@ -133,7 +133,8 @@ function drawChips() {
     return '<button type="button" class="chip" aria-pressed="' + (subject === active) + '" data-s="' + esc(subject) + '">' + esc(subject) + '</button>';
   };
   var row = function (label, className, values) {
-    return '<section class="chip-group ' + className + '" aria-label="' + label + '"><h2 class="chip-group-label">' + label + '</h2><div class="chip-row">' + values.map(button).join("") + '</div></section>';
+    var selectedLabel = active !== "All" && values.indexOf(active) > -1 ? ' <span class="chip-group-selection">' + esc(active) + '</span>' : '';
+    return '<details class="chip-group ' + className + '"><summary class="chip-group-label"><span>' + label + selectedLabel + '</span><span class="chip-group-count">' + values.length + ' areas <i aria-hidden="true">＋</i></span></summary><div class="chip-row">' + values.map(button).join("") + '</div></details>';
   };
   chips.innerHTML = '<div class="chip-group chip-group-all"><span class="chip-group-label">Browse</span><div class="chip-row">' + button("All") + '</div></div>' +
     row("Academics", "chip-group-academics", academics) +
