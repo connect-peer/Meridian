@@ -2750,16 +2750,17 @@ dialog.session-chat-dialog[open] {
             <a class="meridian-dock-item" data-dock-item data-workspace-nav="learner" data-nav="home" href="#home" aria-label="Find mentors"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.4"/><path d="m10 10 4 4"/></svg></span><span>Find</span></a>
             <a class="meridian-dock-item tutor-only" data-dock-item data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden aria-label="Mentor dashboard"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M2 6h12M5 4.3h.01M7.5 4.3h.01"/></svg></span><span>Dashboard</span></a>
             <a class="meridian-dock-item" data-dock-item data-nav="sessions" href="#sessions" aria-label="Bearings calls"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.5V8l2.4 1.5"/></svg></span><span>Calls</span></a>
-            <a class="meridian-dock-item" data-dock-item data-nav="doubts" href="#doubts" aria-label="Doubts"><span class="meridian-dock-icon" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M6.3 6.1a1.8 1.8 0 1 1 3.1 1.2c-.9.9-1.4 1.1-1.4 2.1M8 11.8h.01"/></svg></span><span>Doubts</span></a>
-            <a class="meridian-dock-item" data-dock-item data-nav="me" href="#me" aria-label="My profile"><span class="meridian-dock-icon" aria-hidden="true"><circle cx="8" cy="5.3" r="2.5"/><path d="M3 14c.4-2.6 2.1-4 5-4s4.6 1.4 5 4"/></svg></span><span>Me</span></a>
+            <a class="meridian-dock-item" data-dock-item data-nav="doubts" href="#doubts" aria-label="Doubts"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M6.3 6.1a1.8 1.8 0 1 1 3.1 1.2c-.9.9-1.4 1.1-1.4 2.1M8 11.8h.01"/></svg></span><span>Doubts</span></a>
+            <a class="meridian-dock-item" data-dock-item data-nav="me" href="#me" aria-label="My profile"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.3" r="2.5"/><path d="M3 14c.4-2.6 2.1-4 5-4s4.6 1.4 5 4"/></svg></span><span>Me</span></a>
           </div>
           <div class="meridian-nav-tools">
             <button class="btn ghost h" data-workspace-switch type="button" hidden>Switch to Mentor</button>
             <button class="btn ghost h" id="btnTutor">Become a Mentor</button>
             <button class="meridian-notification-trigger nav-notification-trigger" id="meridianNotificationBell" type="button" aria-label="Alerts"><span id="meridianNotificationCount" aria-live="polite"></span></button>
-            <button class="account-menu-toggle" id="accountMenuToggle" type="button" aria-label="Open account menu" aria-haspopup="true" aria-controls="accountMenu" aria-expanded="false"><span aria-hidden="true">M</span></button>
+            <button class="account-menu-toggle" id="accountMenuToggle" type="button" aria-label="Open profile and account menu" aria-haspopup="true" aria-controls="accountMenu" aria-expanded="false"><span aria-hidden="true">M</span></button>
           </div>
           <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>
+            <a role="menuitem" data-nav="me" href="#me">My profile</a>
             <a role="menuitem" data-nav="settings" href="#settings">Settings</a>
             <a role="menuitem" data-nav="pricing" href="#pricing">Pricing</a>
             <a role="menuitem" class="tutor-only" data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden>Dashboard</a>
