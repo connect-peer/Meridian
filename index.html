@@ -2745,7 +2745,7 @@ dialog.session-chat-dialog[open] {
         <a class="logo" href="#feed" aria-label="Meridian Home"><img class="brand-wordmark" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"><span class="app-version" id="appVersion">v2.4.0</span></a>
         <nav class="meridian-header-nav" aria-label="Main navigation">
           <div class="meridian-top-dock" role="group" aria-label="Meridian pages">
-            <span class="meridian-dock-brand" aria-hidden="true"><img src="assets/brand/meridian-icon-yellow.svg" alt=""></span>
+            <button class="meridian-dock-brand account-menu-toggle" id="accountMenuDockToggle" type="button" aria-label="Open Settings and sign-out menu" aria-haspopup="true" aria-controls="accountMenu" aria-expanded="false"><img src="assets/brand/meridian-icon-yellow.svg" alt=""></button>
             <a class="meridian-dock-item" data-dock-item data-nav="feed" href="#feed" aria-label="Home, learning feed"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 7.3 8 2l6 5.3v6.2H9.8V9.7H6.2v3.8H2z"/></svg></span><span>Home</span></a>
             <a class="meridian-dock-item" data-dock-item data-workspace-nav="learner" data-nav="home" href="#home" aria-label="Find mentors"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.4"/><path d="m10 10 4 4"/></svg></span><span>Find</span></a>
             <a class="meridian-dock-item tutor-only" data-dock-item data-role-nav="tutor" data-workspace-nav="mentor" data-nav="dashboard" href="#dashboard" hidden aria-label="Mentor dashboard"><span class="meridian-dock-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M2 6h12M5 4.3h.01M7.5 4.3h.01"/></svg></span><span>Dashboard</span></a>
@@ -2757,7 +2757,7 @@ dialog.session-chat-dialog[open] {
             <button class="btn ghost h" data-workspace-switch type="button" hidden>Switch to Mentor</button>
             <button class="btn ghost h" id="btnTutor">Become a Mentor</button>
             <button class="meridian-notification-trigger nav-notification-trigger" id="meridianNotificationBell" type="button" aria-label="Alerts"><span id="meridianNotificationCount" aria-live="polite"></span></button>
-            <button class="account-menu-toggle" id="accountMenuToggle" type="button" aria-label="Open profile and account menu" aria-haspopup="true" aria-controls="accountMenu" aria-expanded="false"><span aria-hidden="true">M</span></button>
+            <button class="account-menu-toggle" id="accountMenuToggle" type="button" aria-label="Open account menu" aria-haspopup="true" aria-controls="accountMenu" aria-expanded="false"><span aria-hidden="true">M</span></button>
           </div>
           <div class="account-menu" id="accountMenu" role="menu" aria-label="Account menu" hidden>
             <a role="menuitem" data-nav="me" href="#me">My profile</a>

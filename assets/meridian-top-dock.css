@@ -9,8 +9,11 @@ header nav.meridian-header-nav {
 .meridian-dock-brand {
   display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px;
   margin-right: 2px; border: 1px solid #3B3A32; border-radius: 9px; background: #171713;
+  padding: 0; cursor: pointer; appearance: none;
 }
 .meridian-dock-brand img { display: block; width: 21px; height: 21px; object-fit: contain; }
+.meridian-dock-brand:hover, .meridian-dock-brand:focus-visible { border-color: #FFE94A; outline: 2px solid #FFE94A; outline-offset: 2px; }
+.meridian-nav-tools .account-menu-toggle { display: none !important; }
 .meridian-dock-item {
   --dock-grow: 0px; --dock-height-grow: 0px; --dock-lift: 0px; --dock-scale: 1;
   display: inline-flex !important; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px;
@@ -45,8 +48,12 @@ header nav.meridian-header-nav {
   .meridian-nav-tools .meridian-notification-trigger { display: inline-flex !important; }
   .meridian-nav-tools #btnTutor, .meridian-nav-tools [data-workspace-switch] { display: none !important; }
 }
+@media (min-width: 641px) {
+  .meridian-nav-tools .account-menu-toggle { display: none !important; }
+}
 @media (max-width: 640px) {
   .meridian-top-dock { display: none; }
+  .meridian-nav-tools .account-menu-toggle { display: inline-grid !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .meridian-dock-item { transition: none; }

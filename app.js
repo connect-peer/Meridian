@@ -3513,22 +3513,35 @@ fetch("config/version.json", { cache: "no-store" }).then(function (response) {
 (function () {
   var menu = document.getElementById("accountMenu");
   var toggle = document.getElementById("accountMenuToggle");
+  var dockToggle = document.getElementById("accountMenuDockToggle");
   var mobileMe = document.querySelector('.tabbar [data-nav="me"]');
   if (!menu || !toggle) return;
+  var lastTrigger = toggle;
 
-  function setMenuOpen(open) {
+  function setMenuOpen(open, trigger) {
+    if (trigger) lastTrigger = trigger;
     menu.hidden = !open;
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (dockToggle) dockToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open && lastTrigger === dockToggle) {
+      var headerWrap = document.querySelector("header .wrap");
+      if (headerWrap && dockToggle) {
+        var wrapRect = headerWrap.getBoundingClientRect(), triggerRect = dockToggle.getBoundingClientRect();
+        menu.style.left = Math.max(0, triggerRect.left - wrapRect.left) + "px";
+        menu.style.right = "auto";
+      }
+    } else if (!open) { menu.style.left = ""; menu.style.right = ""; }
     var mobileToggle = document.querySelector('.tabbar [aria-controls="accountMenu"]');
     if (mobileToggle) mobileToggle.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
   toggle.addEventListener("click", function () {
-    setMenuOpen(menu.hidden);
+    setMenuOpen(menu.hidden, toggle);
   });
+  if (dockToggle) dockToggle.addEventListener("click", function () { setMenuOpen(menu.hidden, dockToggle); });
 
   if (mobileMe) mobileMe.addEventListener("click", function () {
-    if (window.matchMedia("(max-width: 760px)").matches) setMenuOpen(true);
+    if (window.matchMedia("(max-width: 760px)").matches) setMenuOpen(true, mobileMe);
   });
 
   menu.addEventListener("click", function (event) {
@@ -3536,14 +3549,14 @@ fetch("config/version.json", { cache: "no-store" }).then(function (response) {
   });
 
   document.addEventListener("click", function (event) {
-    if (menu.hidden || menu.contains(event.target) || toggle.contains(event.target) || (mobileMe && mobileMe.contains(event.target))) return;
+    if (menu.hidden || menu.contains(event.target) || toggle.contains(event.target) || (dockToggle && dockToggle.contains(event.target)) || (mobileMe && mobileMe.contains(event.target))) return;
     setMenuOpen(false);
   });
 
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape" || menu.hidden) return;
     setMenuOpen(false);
-    toggle.focus();
+    lastTrigger.focus();
   });
 })();
 
