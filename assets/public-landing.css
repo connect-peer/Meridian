@@ -40,6 +40,16 @@ body.public-mode > footer { display:none !important; }
 .public-final-cta .signal-primary { min-height:50px; padding:14px 19px; border:1px solid #ffe94a; background:#ffe94a; color:#0b0b0c; font-weight:700; }
 .public-footer { display:flex; align-items:center; justify-content:space-between; gap:20px; width:min(100% - 64px,1600px); min-height:82px; margin:0 auto; border-top:1px solid rgba(244,241,232,.2); color:#9b978e; font-size:13px; }
 .public-footer img { width:126px; height:auto; }
+.public-hero .public-hero-copy,.public-hero .public-journey-visual { will-change:transform,opacity; }
+.public-hero .public-hero-copy { transform:translate3d(0,var(--story-copy-y,0px),0) scale(var(--story-copy-scale,1)); opacity:var(--story-copy-opacity,1); }
+.public-hero .public-journey-visual { transform:translate3d(0,var(--story-visual-y,0px),0) scale(var(--story-visual-scale,1)); opacity:var(--story-visual-opacity,1); }
+.public-how { position:relative; isolation:isolate; }
+.public-how::before { position:absolute; z-index:-1; top:-1px; left:8px; right:8px; height:2px; content:""; background:linear-gradient(90deg,transparent,#ffc400,transparent); transform:scaleX(var(--story-arrival,0)); transform-origin:left center; opacity:var(--story-arrival,0); }
+.public-section-heading { transform:translate3d(0,var(--story-heading-y,0px),0); opacity:var(--story-heading-opacity,1); }
+.public-feature { transition:transform .7s cubic-bezier(.2,.75,.2,1),border-color .5s ease,background .5s ease; }
+.public-feature:hover { transform:translateY(-5px); border-color:rgba(255,196,0,.55); background:linear-gradient(145deg,rgba(255,196,0,.045),transparent 65%); }
+.public-final-cta { transition:border-color .6s ease; }
+.public-final-cta:hover { border-color:rgba(255,196,0,.48); }
 .auth-return-home { display:block; margin-top:14px; color:#b8b4aa; }
 .auth-return-home:hover { color:#ffc400; }
 .find-page-heading { width:min(100%,1600px); margin:0 auto; padding:clamp(38px,7vh,80px) clamp(16px,4vw,56px) 26px; }
@@ -80,4 +90,5 @@ body.public-mode > footer { display:none !important; }
 }
 @media (prefers-reduced-motion:reduce) {
   .public-landing *, .public-landing *::before, .public-landing *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  .public-hero .public-hero-copy,.public-hero .public-journey-visual,.public-section-heading { transform:none !important; opacity:1 !important; }
 }

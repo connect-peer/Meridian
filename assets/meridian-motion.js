@@ -5,7 +5,7 @@
 
   function revealTargets(root) {
     if (reduce || !root || !("IntersectionObserver" in window)) return;
-    root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.community-question,.card,.social-post,.session-row,.box").forEach((el) => {
+    root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.public-feature,.public-final-cta,.community-question,.card,.social-post,.session-row,.box").forEach((el) => {
       if (el.dataset.motionObserved) return;
       el.dataset.motionObserved = "1";
       el.classList.add("motion-target");
@@ -46,4 +46,38 @@
     if (event.detail?.route === "home") requestAnimationFrame(revealFindHeading);
   });
   requestAnimationFrame(revealFindHeading);
+
+  // A restrained scroll-linked transition makes the public landing read as
+  // one continuous story while preserving normal wheel and touch scrolling.
+  const landing = document.getElementById("publicLanding");
+  const storyHero = landing?.querySelector(".public-hero");
+  const storyNext = landing?.querySelector(".public-how");
+  let storyFrame = 0;
+  function updateStoryScroll() {
+    storyFrame = 0;
+    if (reduce || !landing || landing.hidden || !storyHero || !storyNext) return;
+    const heroRect = storyHero.getBoundingClientRect();
+    const nextRect = storyNext.getBoundingClientRect();
+    const heroProgress = Math.max(0, Math.min(1, -heroRect.top / Math.max(1, heroRect.height)));
+    const nextProgress = Math.max(0, Math.min(1, (window.innerHeight - nextRect.top) / Math.max(1, nextRect.height * 0.72)));
+    landing.style.setProperty("--story-exit", heroProgress.toFixed(3));
+    landing.style.setProperty("--story-arrival", nextProgress.toFixed(3));
+    const isSmallScreen = window.matchMedia("(max-width: 640px)").matches;
+    landing.style.setProperty("--story-copy-y", `${-heroProgress * (isSmallScreen ? 12 : 22)}px`);
+    landing.style.setProperty("--story-copy-scale", (1 - heroProgress * 0.012).toFixed(4));
+    landing.style.setProperty("--story-copy-opacity", (1 - heroProgress * 0.28).toFixed(3));
+    landing.style.setProperty("--story-visual-y", `${-heroProgress * (isSmallScreen ? 8 : 14)}px`);
+    landing.style.setProperty("--story-visual-scale", (1 - heroProgress * (isSmallScreen ? 0.02 : 0.035)).toFixed(4));
+    landing.style.setProperty("--story-visual-opacity", (1 - heroProgress * (isSmallScreen ? 0.14 : 0.2)).toFixed(3));
+    landing.style.setProperty("--story-heading-y", `${(1 - nextProgress) * 20}px`);
+    landing.style.setProperty("--story-heading-opacity", (0.35 + nextProgress * 0.65).toFixed(3));
+  }
+  function queueStoryScroll() {
+    if (!storyFrame) storyFrame = requestAnimationFrame(updateStoryScroll);
+  }
+  window.addEventListener("scroll", queueStoryScroll, { passive: true });
+  window.addEventListener("resize", queueStoryScroll, { passive: true });
+  document.addEventListener("meridian:view-change", queueStoryScroll);
+  document.addEventListener("meridian:public-mode-change", queueStoryScroll);
+  requestAnimationFrame(updateStoryScroll);
 })();
