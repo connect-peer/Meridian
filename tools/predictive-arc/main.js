@@ -8,7 +8,9 @@ let predictiveRoot = null;
 let dimensionalRoot = null;
 
 function syncPublicEffects() {
-  const publicMode = document.body.classList.contains("public-mode");
+  const publicMode = document.body.classList.contains("public-mode")
+    && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const renderDimensionalField = publicMode && window.matchMedia("(min-width: 761px)").matches;
   const mount = document.getElementById("meridianPredictiveArc");
   const dimensionalMount = document.getElementById("meridianDimensionalField");
 
@@ -30,7 +32,7 @@ function syncPublicEffects() {
         ),
       );
     }
-    if (dimensionalMount && !dimensionalRoot) {
+    if (renderDimensionalField && dimensionalMount && !dimensionalRoot) {
       dimensionalRoot = createRoot(dimensionalMount);
       dimensionalRoot.render(
         React.createElement(StructureFlowCollection, {
@@ -41,6 +43,10 @@ function syncPublicEffects() {
           trackPointerHover: true,
         }),
       );
+    }
+    if (!renderDimensionalField && dimensionalRoot) {
+      dimensionalRoot.unmount();
+      dimensionalRoot = null;
     }
     return;
   }
@@ -55,5 +61,7 @@ function syncPublicEffects() {
   }
 }
 
-document.addEventListener("meridian:public-mode-change", syncPublicEffects);
-syncPublicEffects();
+const schedulePublicEffects = () => requestAnimationFrame(syncPublicEffects);
+document.addEventListener("meridian:public-mode-change", schedulePublicEffects);
+window.addEventListener("resize", schedulePublicEffects, { passive: true });
+requestAnimationFrame(syncPublicEffects);

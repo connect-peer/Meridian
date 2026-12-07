@@ -199,4 +199,22 @@
       if (!journeyVisual.contains(event.relatedTarget)) showBearing(pinnedBearing);
     });
   }
+
+  // Pointer-led, low-contrast card lighting; no movement or continuous animation.
+  const spotlightSelector = ".card,.social-post,.session-row,.meridian-match-card,.featured-mentor-spotlight,.social-side-card";
+  const finePointer = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+  if (finePointer) {
+    document.addEventListener("pointermove", (event) => {
+      const surface = event.target.closest?.(spotlightSelector);
+      if (!surface) return;
+      surface.classList.add("meridian-spotlight-surface");
+      const rect = surface.getBoundingClientRect();
+      surface.style.setProperty("--spot-x", `${((event.clientX - rect.left) / rect.width) * 100}%`);
+      surface.style.setProperty("--spot-y", `${((event.clientY - rect.top) / rect.height) * 100}%`);
+    }, { passive: true });
+  }
+  document.addEventListener("focusin", (event) => {
+    const surface = event.target.closest?.(spotlightSelector);
+    if (surface) surface.classList.add("meridian-spotlight-surface");
+  });
 })();
