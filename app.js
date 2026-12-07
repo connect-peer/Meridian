@@ -733,12 +733,27 @@ if (meridianNotificationList) meridianNotificationList.addEventListener("click",
   location.hash = "#sessions";
   await refreshMeridianNotificationCount();
 });
-function hideStartupLoader() {
+var startupLoaderHideTimer = null;
+function showStartupLoader(captionText) {
+  var loader = document.getElementById("startupLoader");
+  if (!loader) return;
+  if (startupLoaderHideTimer) window.clearTimeout(startupLoaderHideTimer);
+  startupLoaderHideTimer = null;
+  loader.dataset.hideScheduled = "";
+  var caption = loader.querySelector(".startup-caption");
+  if (caption && captionText) caption.textContent = captionText;
+  loader.classList.remove("is-done");
+}
+function hideStartupLoader(immediate) {
   var loader = document.getElementById("startupLoader");
   if (!loader || loader.dataset.hideScheduled) return;
   loader.dataset.hideScheduled = "1";
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  window.setTimeout(function () { loader.classList.add("is-done"); }, reducedMotion ? 100 : 1500);
+  var delay = immediate || reducedMotion ? 0 : 160;
+  startupLoaderHideTimer = window.setTimeout(function () {
+    loader.classList.add("is-done");
+    startupLoaderHideTimer = null;
+  }, delay);
 }
 function workspaceStorageKey() { return "meridianWorkspace:" + (user && user.id || "guest"); }
 function applyWorkspacePreference() {
@@ -830,27 +845,25 @@ async function syncAuthUser(authUser) {
         authUser.user_metadata.full_name ||
         authUser.user_metadata.name)) ||
     (authUser.email ? authUser.email.split("@")[0] : "Learner");
-  var profileResult = null;
+  var profileResult = null, locationResult = null, guidanceResult = null, safetyResult = null, privateProfileResult = null;
   if (supabaseClient) {
-    profileResult = await supabaseClient
-      .from("profiles")
-      .select("display_name, role, grade, avatar_url, profile_banner_url")
-      .eq("id", authUser.id)
-      .maybeSingle();
-    if (!profileResult.error && profileResult.data && profileResult.data.display_name) {
-      name = profileResult.data.display_name;
-    }
+    [profileResult, locationResult, guidanceResult, safetyResult, privateProfileResult] = await Promise.all([
+      supabaseClient.from("profiles")
+        .select("display_name, role, grade, avatar_url, profile_banner_url")
+        .eq("id", authUser.id).maybeSingle(),
+      supabaseClient.from("profile_locations")
+        .select("city, state, country, school").eq("user_id", authUser.id).maybeSingle(),
+      supabaseClient.from("learner_guidance_profiles")
+        .select("goal_decision, board, target_exam, help_subjects, preferred_languages, city_tier")
+        .eq("user_id", authUser.id).maybeSingle(),
+      supabaseClient.from("meridian_account_safety")
+        .select("guardian_name, guardian_contact, guardian_contact_type, guardian_consent_verified_at")
+        .eq("user_id", authUser.id).maybeSingle(),
+      supabaseClient.from("meridian_private_profiles")
+        .select("date_of_birth").eq("user_id", authUser.id).maybeSingle(),
+    ]);
+    if (!profileResult.error && profileResult.data && profileResult.data.display_name) name = profileResult.data.display_name;
   }
-  var locationResult = supabaseClient ? await supabaseClient.from("profile_locations")
-    .select("city, state, country, school").eq("user_id", authUser.id).maybeSingle() : null;
-  var guidanceResult = supabaseClient ? await supabaseClient.from("learner_guidance_profiles")
-    .select("goal_decision, board, target_exam, help_subjects, preferred_languages, city_tier")
-    .eq("user_id", authUser.id).maybeSingle() : null;
-  var safetyResult = supabaseClient ? await supabaseClient.from("meridian_account_safety")
-    .select("guardian_name, guardian_contact, guardian_contact_type, guardian_consent_verified_at")
-    .eq("user_id", authUser.id).maybeSingle() : null;
-  var privateProfileResult = supabaseClient ? await supabaseClient.from("meridian_private_profiles")
-    .select("date_of_birth").eq("user_id", authUser.id).maybeSingle() : null;
   if (profileResult && profileResult.error) {
     showProfileLoadError(profileResult.error);
     return;
@@ -1097,7 +1110,7 @@ function showAuthForm(mode) {
           message.textContent = authErrorText(signup.error);
         } else if (signup.data.session) {
           dlg.close();
-          await syncAuthUser(signup.data.user);
+          showStartupLoader("Opening your Meridian workspace…");
         } else {
           message.textContent = "Account created. Check your email to confirm it, then return here to sign in.";
         }
@@ -1106,7 +1119,7 @@ function showAuthForm(mode) {
         if (signin.error) message.textContent = authErrorText(signin.error);
         else if (signin.data && signin.data.user) {
           dlg.close();
-          await syncAuthUser(signin.data.user);
+          showStartupLoader("Opening your Meridian workspace…");
         }
         else message.textContent = "Sign-in finished without a user session. Please try again.";
       }
@@ -1530,14 +1543,21 @@ if (
     },
   );
   supabaseClient.auth.onAuthStateChange(function (_event, session) {
+    // The initial session is restored explicitly below. Handling it here too
+    // creates a second, competing profile load on every page open.
+    if (_event === "INITIAL_SESSION") return;
     window.setTimeout(async function () {
       if (_event === "SIGNED_OUT" && signingOutInApp) { signingOutInApp = false; return; }
-      await syncAuthUser(session ? session.user : null);
-      if (_event === "PASSWORD_RECOVERY") showPasswordUpdateForm();
-      else if (_event === "SIGNED_OUT") {
-        history.replaceState(null, document.title, location.pathname + location.search);
-        route();
-        if (dlg.open) dlg.close();
+      try {
+        await syncAuthUser(session ? session.user : null);
+        if (_event === "PASSWORD_RECOVERY") showPasswordUpdateForm();
+        else if (_event === "SIGNED_OUT") {
+          history.replaceState(null, document.title, location.pathname + location.search);
+          route();
+          if (dlg.open) dlg.close();
+        }
+      } finally {
+        hideStartupLoader(true);
       }
     }, 0);
   });
@@ -1547,13 +1567,19 @@ if (
       passwordRecoveryPending = false;
       showPasswordUpdateForm();
     }
-    hideStartupLoader();
+    hideStartupLoader(true);
   }).catch(function (error) {
     console.error("Could not restore Meridian session:", error.message);
     if (!user) route();
     hideStartupLoader();
   });
-  window.setTimeout(hideStartupLoader, 12000);
+  window.setTimeout(function () {
+    var loader = document.getElementById("startupLoader");
+    if (loader && !loader.classList.contains("is-done")) {
+      var caption = loader.querySelector(".startup-caption");
+      if (caption) caption.textContent = "Still connecting to Meridian…";
+    }
+  }, 12000);
 } else {
   hideStartupLoader();
 }
