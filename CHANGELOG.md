@@ -1,5 +1,39 @@
 # Changelog
 
+## [3.1.0](https://github.com/connect-peer/Meridian/compare/v3.0.0...v3.1.0) (2026-12-07)
+
+
+### Features
+
+* add fluid journey reveal ([edc6669](https://github.com/connect-peer/Meridian/commit/edc6669181d23923e1def6459a7455cc45f64510))
+* add fluid loading animation and scroll stories ([a734f6c](https://github.com/connect-peer/Meridian/commit/a734f6c7e1e18f67be2a20d7cc3d5aecf0023b12))
+* add mentor orbit browser ([68038f1](https://github.com/connect-peer/Meridian/commit/68038f16d1688b0d387569fd2e2d66b4e24aedec))
+* add Meridian navigation dock and make feed home ([394c99f](https://github.com/connect-peer/Meridian/commit/394c99ff80befe61e821bf0be112604caef3f04c))
+* add Meridian scroll story ([1452e65](https://github.com/connect-peer/Meridian/commit/1452e655434fe73c57473849e6ce3e8a8f49c784))
+* add polished mentor interactions ([fd5dc3e](https://github.com/connect-peer/Meridian/commit/fd5dc3e5087afab72c1ebd315551f1b9837961d0))
+* add scroll storytelling to app ([543890e](https://github.com/connect-peer/Meridian/commit/543890e9d085a7c743fb44293d4edb8b39d1237b))
+* add story-like landing scroll motion ([f41180c](https://github.com/connect-peer/Meridian/commit/f41180c0be00c5209d0feb5eaa6f22d05e2d69ce))
+* added 3d paper ([33da831](https://github.com/connect-peer/Meridian/commit/33da831a87aec89953c5843ed5b8a877878fa359))
+* integrate ThreeUI effects and card interactions ([5ba0a34](https://github.com/connect-peer/Meridian/commit/5ba0a347883dd4bf2a8616a4dd2a89b5afd76aac))
+* sequence Meridian loading reveal ([93372c7](https://github.com/connect-peer/Meridian/commit/93372c74c1442d5aedef2888e1e9dd9dfb8989d5))
+
+
+### Bug Fixes
+
+* 3d paper ([265d230](https://github.com/connect-peer/Meridian/commit/265d230b61a0eec83d61d592a23706d25efc1cb3))
+* align account menu below dock mark ([59c9dff](https://github.com/connect-peer/Meridian/commit/59c9dff22bda8ca51a9407ffea4f9f18d3796d5a))
+* **auth:** remove landing flash after sign-in ([eb6417e](https://github.com/connect-peer/Meridian/commit/eb6417ed43622be9ac3d4af0d3ee7b5f212d20c3))
+* connect account menu to profile ([e7b022f](https://github.com/connect-peer/Meridian/commit/e7b022ffec7a712be517b91ba12c3ac083828dcc))
+* featured mentor ([feb1b74](https://github.com/connect-peer/Meridian/commit/feb1b74f7e6398e80c2f5e4b1f1a18c147bb01b4))
+* join merdian button ([db7c181](https://github.com/connect-peer/Meridian/commit/db7c181b9d99f235005f52fb59a6ab824eb785bc))
+* landing pg ([8e13fb6](https://github.com/connect-peer/Meridian/commit/8e13fb669296f6d1e874748d46d283554df910c5))
+* make dock brand open account menu ([8113c6f](https://github.com/connect-peer/Meridian/commit/8113c6f336d3f0c60248f4d454abf022fb78d592))
+* make loading animation fluid ([5bbecd6](https://github.com/connect-peer/Meridian/commit/5bbecd632908274e67aaead79d0afa885a1df59e))
+* reveal find heading after route change ([963d0fd](https://github.com/connect-peer/Meridian/commit/963d0fdebea70c6636190426675217b2cfe6bf92))
+* ui ([9f42c40](https://github.com/connect-peer/Meridian/commit/9f42c4092ad0b41464f40703a9425e75a443c371))
+* **ui:** remove blue Journey bubbles ([4bcbce7](https://github.com/connect-peer/Meridian/commit/4bcbce7f9d87d8ffc4cb3ee1a4c35a2e28f52c22))
+* use transparent logo on loading screen ([3c614b4](https://github.com/connect-peer/Meridian/commit/3c614b4a6731ebdb9175660bfaf7d60777650854))
+
 ## [3.0.0](https://github.com/connect-peer/Meridian/compare/v2.7.0...v3.0.0) (2026-12-06)
 
 
