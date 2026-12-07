@@ -6,7 +6,7 @@ body.public-mode > .tabbar,
 body.public-mode > footer { display:none !important; }
 .public-landing { min-height:100vh; background:#0b0b0c; color:#f4f1e8; }
 .public-landing[hidden] { display:none !important; }
-.public-header { position:relative; z-index:20; display:flex; align-items:center; justify-content:space-between; width:min(100% - 64px,1600px); min-height:82px; margin:0 auto; border-bottom:1px solid rgba(244,241,232,.2); }
+.public-header { position:relative; z-index:20; display:flex; align-items:center; justify-content:space-between; width:min(100% - 64px,1600px); min-height:74px; margin:0 auto; border-bottom:1px solid rgba(244,241,232,.2); }
 .public-brand { display:inline-flex; align-items:center; }
 .public-brand img { display:block; width:170px; height:auto; }
 .public-header-actions { display:flex; align-items:center; gap:12px; }
@@ -14,8 +14,8 @@ body.public-mode > footer { display:none !important; }
 .public-header-actions .public-join { display:flex; align-items:center; gap:18px; border-color:#ffe94a; background:#ffe94a; color:#0b0b0c; }
 .public-join span { font-size:18px; }
 .public-shell { width:min(100%,1600px); margin:0 auto; padding:0 32px; }
-.public-hero { width:100%; min-height:min(790px,calc(100svh - 82px)); padding:clamp(64px,9vh,118px) 8px 84px; }
-.public-hero .signal-copy { max-width:700px; }
+.public-hero { width:100%; min-height:min(700px,calc(100svh - 74px)); padding:clamp(24px,3.5vh,40px) 8px clamp(38px,5vh,58px); }
+.public-hero .signal-copy { max-width:700px; padding-block:14px; }
 .public-hero-copy h1 { max-width:9.5ch; margin:0; color:#f4f1e8; font:700 clamp(64px,8.3vw,126px)/.91 "Space Grotesk",Inter,sans-serif; letter-spacing:-.085em; text-wrap:balance; }
 .public-hero-copy h1::after { content:""; display:inline-block; width:.09em; height:.68em; margin-left:.08em; vertical-align:-.015em; background:#ffc400; box-shadow:0 0 24px rgba(255,196,0,.65); }
 .public-hero-copy > p { max-width:43ch; margin:27px 0 28px; color:#c9c5bc; font-size:clamp(16px,1.35vw,20px); line-height:1.65; }
@@ -86,7 +86,7 @@ body.public-mode > footer { display:none !important; }
 .find-page-heading #homeTitle { width:auto; max-width:none; margin:12px 0 8px; font:600 clamp(38px,6vw,74px)/1 "Space Grotesk",Inter,sans-serif; letter-spacing:-.06em; opacity:1; transform:none; clip-path:none; transition:none; }
 .find-page-heading p { max-width:60ch; margin:0; color:#b8b4aa; font-size:17px; line-height:1.55; }
 @media (max-width:900px) {
-  .public-hero { min-height:0; padding:62px 0 72px; }
+  .public-hero { min-height:0; padding:34px 0 48px; }
   .public-hero-copy h1 { font-size:clamp(58px,10vw,92px); }
   .public-journey-visual { min-height:460px; }
   .public-feature { padding:22px; }
@@ -97,8 +97,9 @@ body.public-mode > footer { display:none !important; }
   .public-header-actions { gap:8px; }
   .public-header-actions button { min-height:40px; padding:9px 11px; font-size:13px; }
   .public-shell { padding:0 16px; }
-  .public-hero { width:100%; gap:18px; padding:52px 0 62px; }
+  .public-hero { width:100%; gap:18px; padding:28px 0 44px; }
   .public-hero-copy { padding:0 2px; }
+  .public-hero .signal-copy { padding-block:0; }
   .public-hero-copy h1 { max-width:9ch; font-size:clamp(54px,15vw,82px); }
   .public-hero-copy > p { margin:20px 0 22px; font-size:16px; }
   .public-hero .signal-actions { display:grid; grid-template-columns:1fr; }
