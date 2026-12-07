@@ -749,7 +749,22 @@ function hideStartupLoader(immediate) {
   if (!loader || loader.dataset.hideScheduled) return;
   loader.dataset.hideScheduled = "1";
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var delay = immediate || reducedMotion ? 0 : 160;
+  var animationRemaining = 0;
+  if (!immediate && !reducedMotion) {
+    if (loader.getAnimations) {
+      try {
+        animationRemaining = loader.getAnimations({ subtree: true }).reduce(function (remaining, animation) {
+          var timing = animation.effect && animation.effect.getComputedTiming();
+          return Math.max(remaining, timing ? Math.max(0, timing.endTime - (animation.currentTime || 0)) : 0);
+        }, 0);
+      } catch (_loaderAnimationError) {
+        animationRemaining = 1900;
+      }
+    } else {
+      animationRemaining = 1900;
+    }
+  }
+  var delay = immediate || reducedMotion ? 0 : animationRemaining > 0 ? animationRemaining : 160;
   startupLoaderHideTimer = window.setTimeout(function () {
     loader.classList.add("is-done");
     startupLoaderHideTimer = null;
@@ -1567,7 +1582,7 @@ if (
       passwordRecoveryPending = false;
       showPasswordUpdateForm();
     }
-    hideStartupLoader(true);
+    hideStartupLoader();
   }).catch(function (error) {
     console.error("Could not restore Meridian session:", error.message);
     if (!user) route();
