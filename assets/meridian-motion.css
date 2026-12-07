@@ -128,4 +128,5 @@
 .card .av img.meridian-fluid-active,
 .profile-page .av img.meridian-fluid-active { will-change:filter; }
 @media (prefers-reduced-motion:reduce) { .meridian-fluid-active { filter:none !important; will-change:auto !important; } }
+@media (hover:none), (pointer:coarse) { .meridian-fluid-active { filter:none !important; will-change:auto !important; } }
 

@@ -223,7 +223,7 @@
   // no permanent GPU work and leaves navigation and card text crisp.
   const fluidDisplacement = document.getElementById("meridianFluidDisplacement");
   const fluidNoise = document.getElementById("meridianFluidNoise");
-  if (!reduce && fluidDisplacement && fluidNoise) {
+  if (!reduce && finePointer && fluidDisplacement && fluidNoise) {
     let fluidSurface = null;
     let fluidFrame = 0;
     let lastPointerX = null;
