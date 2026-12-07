@@ -217,4 +217,82 @@
     const surface = event.target.closest?.(spotlightSelector);
     if (surface) surface.classList.add("meridian-spotlight-surface");
   });
+
+  // Buttermax-inspired liquid displacement on the visual layer beneath the
+  // pointer. The filter only animates while the pointer is moving, so it adds
+  // no permanent GPU work and leaves navigation and card text crisp.
+  const fluidDisplacement = document.getElementById("meridianFluidDisplacement");
+  const fluidNoise = document.getElementById("meridianFluidNoise");
+  if (!reduce && fluidDisplacement && fluidNoise) {
+    let fluidSurface = null;
+    let fluidFrame = 0;
+    let lastPointerX = null;
+    let lastPointerY = null;
+    let fluidSpeed = 0;
+    let fluidSpeedTarget = 0;
+
+    function findFluidSurface(target) {
+      const visual = target.closest?.(".signal-visual,.public-story-stage,.mentor-orbit-stage canvas,.meridian-paper,.social-post img,.card .av img,.profile-page .av img");
+      if (visual) return visual;
+      const hero = target.closest?.(".meridian-signal-hero");
+      return hero?.querySelector(".signal-canvas") || null;
+    }
+
+    function animateFluid() {
+      fluidFrame = 0;
+      fluidSpeed += (fluidSpeedTarget - fluidSpeed) * 0.24;
+      fluidSpeedTarget *= 0.78;
+      const scale = Math.min(34, fluidSpeed * 1.35);
+      fluidDisplacement.setAttribute("scale", scale.toFixed(1));
+      const frequency = 0.006 + Math.min(fluidSpeed, 28) * 0.00022;
+      fluidNoise.setAttribute("baseFrequency", `${frequency.toFixed(4)} ${(frequency * 1.65).toFixed(4)}`);
+
+      if (fluidSpeed > 0.35 || fluidSpeedTarget > 0.35) {
+        fluidFrame = requestAnimationFrame(animateFluid);
+      } else {
+        fluidDisplacement.setAttribute("scale", "0");
+        if (fluidSurface) fluidSurface.classList.remove("meridian-fluid-active");
+        fluidSurface = null;
+        lastPointerX = lastPointerY = null;
+      }
+    }
+
+    function queueFluidFrame() {
+      if (!fluidFrame) fluidFrame = requestAnimationFrame(animateFluid);
+    }
+
+    document.addEventListener("pointermove", (event) => {
+      const nextSurface = findFluidSurface(event.target);
+      if (!nextSurface) {
+        fluidSpeedTarget = 0;
+        queueFluidFrame();
+        return;
+      }
+      if (fluidSurface !== nextSurface) {
+        if (fluidSurface) fluidSurface.classList.remove("meridian-fluid-active");
+        fluidSurface = nextSurface;
+        fluidSurface.classList.add("meridian-fluid-active");
+        lastPointerX = lastPointerY = null;
+      }
+      if (lastPointerX !== null && lastPointerY !== null) {
+        const distance = Math.hypot(event.clientX - lastPointerX, event.clientY - lastPointerY);
+        if (distance > 0) fluidSpeedTarget = Math.min(28, Math.max(fluidSpeedTarget, distance));
+      }
+      const hasPreviousPoint = lastPointerX !== null && lastPointerY !== null;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
+      if (hasPreviousPoint && fluidSpeedTarget > 0) queueFluidFrame();
+    }, { passive: true });
+
+    ["pointerup", "pointercancel"].forEach((eventName) => document.addEventListener(eventName, () => {
+      fluidSpeedTarget = 0;
+      queueFluidFrame();
+    }, { passive: true }));
+    document.addEventListener("pointerout", (event) => {
+      if (event.relatedTarget === null) {
+        fluidSpeedTarget = 0;
+        queueFluidFrame();
+      }
+    }, { passive: true });
+  }
 })();

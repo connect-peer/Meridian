@@ -2731,7 +2731,7 @@ dialog.session-chat-dialog[open] {
   #chips .chip-group .chip { min-height:34px; }
 }
 </style>
-    <link rel="stylesheet" href="assets/meridian-motion.css?v=20261207-meridian-effects">
+    <link rel="stylesheet" href="assets/meridian-motion.css?v=20261208-liquid-cursor">
     <link rel="stylesheet" href="assets/threeui-predictive-arc/threeui-predictive-arc.css?v=20261207-gold-radar">
     <link rel="stylesheet" href="assets/public-landing.css?v=20261206-storychapters">
     <link rel="stylesheet" href="assets/meridian-story.css?v=20261206-journeycurrent">
@@ -3130,6 +3130,12 @@ dialog.session-chat-dialog[open] {
     <script src="assets/meridian-top-dock.js?v=20261206-glidingnav"></script>
     <script src="app.js?v=20261207-auth-transition"></script>
     <script type="module" src="assets/threeui-predictive-arc/threeui-predictive-arc.js?v=20261207-gold-radar"></script>
-    <script src="assets/meridian-motion.js?v=20261207-meridian-effects" defer></script>
+    <svg class="meridian-fluid-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <filter id="meridianFluidWarp" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+        <feTurbulence id="meridianFluidNoise" result="meridianFluidNoiseResult" type="fractalNoise" baseFrequency="0.006 0.010" numOctaves="2" seed="13" stitchTiles="stitch" />
+        <feDisplacementMap id="meridianFluidDisplacement" in="SourceGraphic" in2="meridianFluidNoiseResult" scale="0" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </svg>
+    <script src="assets/meridian-motion.js?v=20261208-liquid-cursor" defer></script>
   </body>
 </html>

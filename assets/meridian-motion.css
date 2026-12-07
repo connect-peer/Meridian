@@ -116,3 +116,16 @@
 .meridian-spotlight-surface:hover::before,.meridian-spotlight-surface:focus-within::before { opacity:1; }
 @media (hover:none), (prefers-reduced-motion:reduce) { .meridian-spotlight-surface::before { display:none; } }
 
+/* A brief, pointer-driven liquid warp for Meridian's visual layers. */
+.meridian-fluid-defs { position:absolute; width:0; height:0; overflow:hidden; pointer-events:none; }
+.meridian-fluid-active { filter:url(#meridianFluidWarp); }
+.signal-canvas.meridian-fluid-active,
+.signal-visual.meridian-fluid-active,
+.public-story-stage.meridian-fluid-active,
+.mentor-orbit-stage canvas.meridian-fluid-active,
+.meridian-paper.meridian-fluid-active,
+.social-post img.meridian-fluid-active,
+.card .av img.meridian-fluid-active,
+.profile-page .av img.meridian-fluid-active { will-change:filter; }
+@media (prefers-reduced-motion:reduce) { .meridian-fluid-active { filter:none !important; will-change:auto !important; } }
+
