@@ -115,3 +115,15 @@
 .meridian-spotlight-surface::before { position:absolute; z-index:0; inset:0; border-radius:inherit; content:""; pointer-events:none; opacity:0; background:radial-gradient(240px circle at var(--spot-x,50%) var(--spot-y,50%),rgba(255,233,74,.085),transparent 72%); transition:opacity .22s ease; }
 .meridian-spotlight-surface:hover::before,.meridian-spotlight-surface:focus-within::before { opacity:1; }
 @media (hover:none), (prefers-reduced-motion:reduce) { .meridian-spotlight-surface::before { display:none; } }
+
+/* Quiet reading progress and a short-lived chapter label, rendered by the React island. */
+.meridian-scroll-progress { position:fixed; z-index:9998; top:0; left:0; right:0; height:2px; opacity:0; pointer-events:none; transition:opacity .25s ease; }
+.meridian-scroll-progress.is-scrollable { opacity:.92; }
+.meridian-scroll-progress > span { display:block; width:100%; height:100%; background:var(--brand,#ffe94a); box-shadow:0 0 9px rgba(255,233,74,.38); transform:scaleX(0); transform-origin:left center; }
+.meridian-scroll-compass { position:fixed; z-index:30; left:18px; bottom:18px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:15px; min-width:min(280px,calc(100vw - 36px)); max-width:min(430px,calc(100vw - 36px)); padding:9px 12px; border:1px solid rgba(244,241,232,.22); background:rgba(14,14,14,.92); color:var(--ink,#f4f1e8); opacity:0; transform:translateY(7px); pointer-events:none; transition:opacity .22s ease,transform .28s cubic-bezier(.2,.75,.25,1); }
+.meridian-scroll-compass.is-visible { opacity:1; transform:translateY(0); }
+.meridian-scroll-compass > span { grid-column:1; color:var(--brand,#ffe94a); font:9px "Space Mono",monospace; letter-spacing:.09em; }
+.meridian-scroll-compass > b { grid-column:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 12px "Space Grotesk",sans-serif; }
+.meridian-scroll-compass > small { grid-column:2; grid-row:1 / span 2; color:var(--muted,#b8b4aa); font:10px "Space Mono",monospace; }
+@media(max-width:760px) { .meridian-scroll-compass { left:12px; bottom:calc(84px + env(safe-area-inset-bottom,0px)); min-width:min(260px,calc(100vw - 24px)); max-width:calc(100vw - 24px); } }
+@media(prefers-reduced-motion:reduce) { .meridian-scroll-progress,.meridian-scroll-compass { transition:none; } }

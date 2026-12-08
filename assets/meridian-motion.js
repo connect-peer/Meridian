@@ -6,6 +6,7 @@
   function revealTargets(root) {
     if (reduce || !root || !("IntersectionObserver" in window)) return;
     root.querySelectorAll(".signal-eyebrow,#homeTitle,#homeIntro,.signal-actions,.signal-proof,.signal-visual,.public-final-cta,.community-question,.card,.social-post,.session-row,.box,.rep").forEach((el) => {
+      if (el.dataset.gsapScrollStory) return;
       if (el.dataset.motionObserved) return;
       el.dataset.motionObserved = "1";
       el.classList.add("motion-target");
@@ -36,6 +37,7 @@
     motionObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
+        if (entry.target.dataset.gsapScrollStory) { motionObserver.unobserve(entry.target); return; }
         entry.target.classList.add("motion-in");
         motionObserver.unobserve(entry.target);
       });

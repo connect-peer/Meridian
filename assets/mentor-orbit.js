@@ -20,7 +20,7 @@
   var emptyState = document.getElementById("mentorOrbitEmpty");
   var renderer, scene, camera, group, texture, animationFrame = 0;
   var meshes = [], raycaster, pointer, pointerDown = null, hovered = null;
-  var yaw = 0, pitch = 0, yawVelocity = 0, pitchVelocity = 0, lastTime = 0;
+  var yaw = 0, pitch = 0, yawVelocity = 0, pitchVelocity = 0, scrollYaw = 0, scrollYawTarget = 0, lastTime = 0;
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hoverCapable = window.matchMedia && window.matchMedia("(hover:hover) and (pointer:fine)").matches;
 
@@ -142,6 +142,13 @@
     var rect = canvas.getBoundingClientRect();
     pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
   }
+  function updateScrollBearing() {
+    if (!panel || panel.hidden || reduceMotion || !stage) { scrollYawTarget = 0; return; }
+    var rect = stage.getBoundingClientRect();
+    var progress = Math.max(0, Math.min(1, (window.innerHeight - rect.top) / Math.max(1, window.innerHeight + rect.height)));
+    scrollYawTarget = (progress - 0.5) * 0.12;
+  }
+  window.addEventListener("scroll", updateScrollBearing, { passive: true });
   function selectAtPointer() {
     if (!meshes.length) return;
     raycaster.setFromCamera(pointer, camera);
@@ -189,8 +196,9 @@
       pitch += pitchVelocity * dt; pitchVelocity *= Math.pow(0.025, dt);
       pitch *= Math.pow(0.16, dt);
     }
+    scrollYaw += (scrollYawTarget - scrollYaw) * Math.min(1, dt * 1.4);
     pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch));
-    group.rotation.set(pitch, yaw, 0);
+    group.rotation.set(pitch, yaw + scrollYaw, 0);
     meshes.forEach(function (mesh) {
       var target = mesh === hovered ? 1.12 : 1;
       var current = mesh.userData.hoverScale || 1;
@@ -206,7 +214,8 @@
   async function openPanel(forceOpen) {
     var open = forceOpen === true || panel.hidden;
     panel.hidden = !open; toggle.setAttribute("aria-expanded", String(open));
-    if (!open) { if (animationFrame) cancelAnimationFrame(animationFrame); animationFrame = 0; return; }
+    if (!open) { scrollYawTarget = 0; if (animationFrame) cancelAnimationFrame(animationFrame); animationFrame = 0; return; }
+    updateScrollBearing();
     if (!latestMentors.length) {
       emptyState.hidden = false; canvas.hidden = true; hint.hidden = true;
       count.textContent = "0 Mentors"; return;
@@ -246,9 +255,10 @@
   if (toggle) toggle.addEventListener("click", openPanel);
   document.addEventListener("meridian:view-change", function (event) {
     if (event.detail && event.detail.route !== "home") {
+      scrollYawTarget = 0;
       if (animationFrame) cancelAnimationFrame(animationFrame);
       animationFrame = 0;
-    } else if (panel && !panel.hidden) start();
+    } else if (panel && !panel.hidden) { updateScrollBearing(); start(); }
   });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) { if (animationFrame) cancelAnimationFrame(animationFrame); animationFrame = 0; }
