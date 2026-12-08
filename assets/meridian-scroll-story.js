@@ -7,7 +7,6 @@
   gsap.registerPlugin(ScrollTrigger);
 
   var progressRoot = document.getElementById("meridianScrollExperience");
-  var progressTrigger = null;
   var routeContext = null;
   var activeRoute = "";
   var refreshTimer = 0;
@@ -34,13 +33,24 @@
     var state = statePair[0], setState = statePair[1];
     _React.useEffect(function () {
       var hideTimer = 0;
-      function onProgress(event) {
-        var info = event.detail || {};
+      var frame = 0;
+      var sizeObserver = null;
+      function updateProgress() {
+        frame = 0;
+        var documentHeight = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
+        var maxScroll = Math.max(0, documentHeight - window.innerHeight);
+        var scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+        var info = { progress: maxScroll > 100 ? Math.max(0, Math.min(100, Math.round(scrollTop / maxScroll * 100))) : 0, scrollable: maxScroll > 100 };
         setState(function (current) {
           return Object.assign({}, current, { progress: info.progress || 0, scrollable: Boolean(info.scrollable), visible: current.visible || (info.progress || 0) > 2 });
         });
-        window.clearTimeout(hideTimer);
-        hideTimer = window.setTimeout(function () { setState(function (current) { return Object.assign({}, current, { visible: false }); }); }, 1250);
+        if (info.progress > 2) {
+          window.clearTimeout(hideTimer);
+          hideTimer = window.setTimeout(function () { setState(function (current) { return Object.assign({}, current, { visible: false }); }); }, 1250);
+        }
+      }
+      function queueProgress() {
+        if (!frame) frame = window.requestAnimationFrame(updateProgress);
       }
       function onChapter(event) {
         var info = event.detail || {};
@@ -48,14 +58,26 @@
       }
       function onRoute(event) {
         var route = event.detail && event.detail.route;
-        setState({ progress: 0, label: routeNames[route] || "Your next step", index: 1, count: 1, visible: false, scrollable: false });
+        setState(function (current) { return Object.assign({}, current, { label: routeNames[route] || "Your next step", index: 1, count: 1, visible: false }); });
+        queueProgress();
       }
-      document.addEventListener("meridian:scroll-progress", onProgress);
+      window.addEventListener("scroll", queueProgress, { passive: true });
+      window.addEventListener("resize", queueProgress, { passive: true });
       document.addEventListener("meridian:scroll-chapter", onChapter);
       document.addEventListener("meridian:view-change", onRoute);
+      if ("ResizeObserver" in window) {
+        sizeObserver = new ResizeObserver(queueProgress);
+        if (document.body) sizeObserver.observe(document.body);
+        var appMain = document.getElementById("top");
+        if (appMain) sizeObserver.observe(appMain);
+      }
+      queueProgress();
       return function () {
+        if (frame) window.cancelAnimationFrame(frame);
+        if (sizeObserver) sizeObserver.disconnect();
         window.clearTimeout(hideTimer);
-        document.removeEventListener("meridian:scroll-progress", onProgress);
+        window.removeEventListener("scroll", queueProgress);
+        window.removeEventListener("resize", queueProgress);
         document.removeEventListener("meridian:scroll-chapter", onChapter);
         document.removeEventListener("meridian:view-change", onRoute);
       };
@@ -135,7 +157,6 @@
   function setupRoute(route) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (routeContext) routeContext.revert();
-    if (progressTrigger) progressTrigger.kill();
     activeRoute = route;
     var page = activePage(route);
     if (!page) return;
@@ -178,17 +199,6 @@
       }
     }, page);
 
-    progressTrigger = ScrollTrigger.create({
-      start: 0,
-      end: function () { return Math.max(1, ScrollTrigger.maxScroll(window)); },
-      onUpdate: function (self) {
-        var percent = Math.round(self.progress * 100);
-        emit("meridian:scroll-progress", { progress: percent, scrollable: ScrollTrigger.maxScroll(window) > 100 });
-      },
-      onRefresh: function (self) {
-        emit("meridian:scroll-progress", { progress: Math.round(self.progress * 100), scrollable: ScrollTrigger.maxScroll(window) > 100 });
-      }
-    });
     ScrollTrigger.refresh();
   }
 
