@@ -2,21 +2,22 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #FFE94A;
-  --surface: #FFE94A;
+  --surface: #171715;
+  --surface-ink: #F4F1E8;
   --ink: #171715;
-  --muted: #34320F;
+  --muted: #494300;
   --line: #171715;
   --brand: #FFE94A;
   --brand-text: #171715;
   --brand-ink: #111111;
   --gold: #FFE94A;
   --green: #18764C;
-  --soft: #FFE94A;
+  --soft: #292925;
   --paper-grid: rgba(23,23,21,.14);
   --academic: #485EAF;
   --skill: #B64442;
-  --glass-edge: #171715;
-  --glass: #FFE94A;
+  --glass-edge: #FFE94A;
+  --glass: #171715;
   color: var(--ink);
   background: var(--bg);
 }
@@ -305,3 +306,206 @@ html[data-theme="light"] .tabbar a,
 html[data-theme="light"] .tabbar a:hover,
 html[data-theme="light"] .tabbar a[aria-current="page"] { background: transparent !important; color: var(--ink) !important; }
 html[data-theme="light"] .tabbar a[aria-current="page"] { background: var(--gold) !important; }
+
+/* Yellow is the page canvas; charcoal surfaces create clear content hierarchy. */
+html[data-theme="light"] .meridian-top-dock { border-color: var(--ink); background: var(--ink); }
+html[data-theme="light"] .meridian-dock-brand,
+html[data-theme="light"] .meridian-dock-item { border-color: rgba(255,233,74,.42); background: #171715; color: #F4F1E8; }
+html[data-theme="light"] .meridian-dock-item[aria-current="page"] { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+html[data-theme="light"] .account-menu-toggle,
+html[data-theme="light"] header nav #meridianNotificationBell { border-color: var(--ink); background: var(--ink) !important; color: var(--gold) !important; }
+html[data-theme="light"] .account-menu { --ink:#F4F1E8; --muted:#D0CCBE; --line:rgba(255,233,74,.42); --soft:#292925; border-color:var(--gold); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .account-menu > a,
+html[data-theme="light"] .account-menu > button { border-color:transparent; background:#171715 !important; color:#F4F1E8 !important; }
+html[data-theme="light"] .account-menu > a:hover,
+html[data-theme="light"] .account-menu > button:hover { background:#292925 !important; color:var(--gold) !important; }
+html[data-theme="light"] .account-menu #gsign { background:var(--gold) !important; color:var(--ink) !important; }
+html[data-theme="light"] .tabbar { background:#171715 !important; border-color:var(--gold) !important; }
+html[data-theme="light"] .tabbar a,
+html[data-theme="light"] .tabbar a:hover { color:#F4F1E8 !important; }
+html[data-theme="light"] .tabbar a[aria-current="page"] { background:var(--gold) !important; color:var(--ink) !important; }
+html[data-theme="light"] .btn.ghost,
+html[data-theme="light"] .btn.secondary,
+html[data-theme="light"] .btn.profile-tabs,
+html[data-theme="light"] .profile-tabs .btn,
+html[data-theme="light"] .btn.ghost:hover:not(:disabled),
+html[data-theme="light"] .btn.secondary:hover:not(:disabled) { border-color:var(--gold) !important; background:#171715 !important; color:#F4F1E8 !important; }
+html[data-theme="light"] .btn.ghost:disabled,
+html[data-theme="light"] .btn.secondary:disabled { border-color:#55534A !important; background:#292925 !important; color:#B8B4AA !important; opacity:1; }
+
+html[data-theme="light"] .box,
+html[data-theme="light"] .card,
+html[data-theme="light"] .plan,
+html[data-theme="light"] .post,
+html[data-theme="light"] .composer,
+html[data-theme="light"] .dash-stat,
+html[data-theme="light"] .doubt-side-card,
+html[data-theme="light"] .social-side-card,
+html[data-theme="light"] .social-composer,
+html[data-theme="light"] .social-post,
+html[data-theme="light"] .mentor-guidance-card,
+html[data-theme="light"] .mentor-guidance-details,
+html[data-theme="light"] .mentor-journey,
+html[data-theme="light"] .mentor-results,
+html[data-theme="light"] .mentor-result-card,
+html[data-theme="light"] .journey-editor,
+html[data-theme="light"] .journey-edit-row,
+html[data-theme="light"] .mentor-achievement-showcase,
+html[data-theme="light"] .settings-subsection,
+html[data-theme="light"] .app-rail-note,
+html[data-theme="light"] .featured-mentor-spotlight,
+html[data-theme="light"] .me-profile-hero,
+html[data-theme="light"] .me-detail-panel,
+html[data-theme="light"] .me-control-panel,
+html[data-theme="light"] .verify-status,
+html[data-theme="light"] .mentor-card,
+html[data-theme="light"] .community-question,
+html[data-theme="light"] .mentor-detail-list > div,
+html[data-theme="light"] .profile-content,
+html[data-theme="light"] .profile-card,
+html[data-theme="light"] .mentor-profile-card,
+html[data-theme="light"] .social-composer,
+html[data-theme="light"] .appearance-settings {
+  --ink:#F4F1E8; --muted:#D0CCBE; --line:rgba(255,233,74,.4); --soft:#292925; --brand-text:var(--gold);
+  border-color:var(--line); background:#171715; color:var(--ink);
+}
+html[data-theme="light"] dialog,
+html[data-theme="light"] dialog.setup-dialog,
+html[data-theme="light"] .account-delete-dialog,
+html[data-theme="light"] .session-chat-dialog,
+html[data-theme="light"] .session-booking-dialog,
+html[data-theme="light"] .meridian-video-dialog,
+html[data-theme="light"] .meridian-notification-dialog,
+html[data-theme="light"] .profile-step-panel,
+html[data-theme="light"] .profile-stepper,
+html[data-theme="light"] .profile-step-controls,
+html[data-theme="light"] .profile-step-brand {
+  --ink:#F4F1E8; --muted:#D0CCBE; --line:rgba(255,233,74,.42); --soft:#292925; --brand-text:var(--gold);
+  border-color:var(--gold); background:#171715; color:var(--ink);
+}
+html[data-theme="light"] .profile-step-panel h1,
+html[data-theme="light"] .profile-step-complete h1,
+html[data-theme="light"] .profile-step-panel > label,
+html[data-theme="light"] .profile-step-panel > fieldset > legend,
+html[data-theme="light"] .profile-step-panel .step-kicker { color:var(--ink); }
+html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] textarea,
+html[data-theme="light"] select,
+html[data-theme="light"] .profile-step-panel .role-option,
+html[data-theme="light"] .profile-goal-choice,
+html[data-theme="light"] .profile-step-controls button,
+html[data-theme="light"] .account-delete-dialog input {
+  border-color:rgba(255,233,74,.62); background:#0C0C0B; color:#F4F1E8; color-scheme:dark;
+}
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder { color:#B8B4AA; }
+html[data-theme="light"] .auth-form-panel,
+html[data-theme="light"] .auth-brand-panel { --ink:#F4F1E8; --muted:#D0CCBE; --line:rgba(255,233,74,.42); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .auth-brand-panel .auth-brand-wordmark { content:url("brand/meridian-wordmark-white.svg"); }
+html[data-theme="light"] .auth-form-panel input,
+html[data-theme="light"] .auth-screen input { border-color:var(--gold); background:#0C0C0B; color:#F4F1E8; }
+html[data-theme="light"] .auth-feature,
+html[data-theme="light"] .auth-feature b,
+html[data-theme="light"] .auth-brand-mark { border-color:var(--gold); background:#292925; color:#F4F1E8; }
+html[data-theme="light"] .auth-form-panel .text-button { color:var(--gold); }
+html[data-theme="light"] .auth-form-panel .btn.ghost { color:#F4F1E8; }
+
+html[data-theme="light"] .tags span,
+html[data-theme="light"] .tag,
+html[data-theme="light"] .goal-checkbox-grid label,
+html[data-theme="light"] .profile-choice span,
+html[data-theme="light"] .profile-subject,
+html[data-theme="light"] .profile-tabs button,
+html[data-theme="light"] .mentor-card-kicker,
+html[data-theme="light"] .mentor-booking-cta > span { border-color:var(--gold); background:#292925; color:#F4F1E8; }
+html[data-theme="light"] .tag.skill,
+html[data-theme="light"] .tags span[data-kind="skill"],
+html[data-theme="light"] .skill-tag,
+html[data-theme="light"] .chip-group-activities .chip,
+html[data-theme="light"] .grid .card .tags .tag-skill { border-color:#F08B86; background:#482321; color:#FFD4CF; }
+html[data-theme="light"] .chip-group-academics .chip,
+html[data-theme="light"] .grid .card .tags .tag-academic { border-color:#91A6FF; background:#1D2850; color:#D6DEFF; }
+html[data-theme="light"] .verified-stamp,
+html[data-theme="light"] .mentor-badge,
+html[data-theme="light"] .best,
+html[data-theme="light"] .verify-badge { border-color:#75B78B; background:#173725; color:#C9F0D2; }
+html[data-theme="light"] .profile-tabs button[aria-pressed="true"],
+html[data-theme="light"] .schedule-slot.selected,
+html[data-theme="light"] .session-date.selected,
+html[data-theme="light"] .role-option.selected,
+html[data-theme="light"] .role-option[aria-pressed="true"] { border-color:var(--gold); background:var(--gold); color:var(--ink); }
+html[data-theme="light"] .schedule-slot,
+html[data-theme="light"] .session-date { border-color:var(--gold); background:#292925; color:#F4F1E8; }
+html[data-theme="light"] .session-date.selected b { color:var(--ink); }
+html[data-theme="light"] .cover,
+html[data-theme="light"] .profile-cover,
+html[data-theme="light"] .me-cover { border-color:var(--gold); background-color:#171715 !important; background-image:none !important; color:#F4F1E8 !important; }
+html[data-theme="light"] .me-avatar,
+html[data-theme="light"] .profile-avatar,
+html[data-theme="light"] .mentor-avatar,
+html[data-theme="light"] .social-avatar { border-color:var(--gold); background:var(--gold); color:var(--ink); }
+
+html[data-theme="light"] .signal-visual,
+html[data-theme="light"] .public-story-stage,
+html[data-theme="light"] .mentor-orbit-panel,
+html[data-theme="light"] .mentor-orbit-stage { border-color:var(--gold); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .signal-visual::before,
+html[data-theme="light"] .public-story-stage,
+html[data-theme="light"] .mentor-orbit-stage::before { background-image:linear-gradient(rgba(255,233,74,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(255,233,74,.14) 1px,transparent 1px); }
+html[data-theme="light"] .signal-visual-kicker,
+html[data-theme="light"] .signal-node,
+html[data-theme="light"] .signal-visual-caption b,
+html[data-theme="light"] .public-story-stage-top,
+html[data-theme="light"] .public-story-node,
+html[data-theme="light"] .public-story-stage-label,
+html[data-theme="light"] .public-story-stage-count { color:#F4F1E8; }
+html[data-theme="light"] .signal-core,
+html[data-theme="light"] .public-story-core { border-color:var(--gold); background:var(--gold); }
+html[data-theme="light"] .signal-shortcuts a { border-color:var(--gold) !important; background:#171715 !important; }
+html[data-theme="light"] .signal-shortcuts b { color:#F4F1E8; }
+html[data-theme="light"] .signal-shortcuts span { color:#D0CCBE !important; }
+html[data-theme="light"] .public-story-node::before { border-color:var(--gold); background:#171715; }
+html[data-theme="light"] .public-story-stage[data-story-step="1"] .public-story-node-one,
+html[data-theme="light"] .public-story-stage[data-story-step="2"] .public-story-node-two,
+html[data-theme="light"] .public-story-stage[data-story-step="3"] .public-story-node-three { color:var(--gold); }
+html[data-theme="light"] .public-story-progress { background:rgba(244,241,232,.24); }
+html[data-theme="light"] .public-story-progress i { background:var(--gold); }
+html[data-theme="light"] .mentor-orbit-toggle { border-color:var(--gold); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .mentor-orbit-toggle small,
+html[data-theme="light"] .mentor-orbit-heading p,
+html[data-theme="light"] .mentor-orbit-hint,
+html[data-theme="light"] .mentor-orbit-empty { color:#D0CCBE; }
+html[data-theme="light"] .mentor-orbit-count,
+html[data-theme="light"] .mentor-orbit-toggle-arrow,
+html[data-theme="light"] .mentor-orbit-toggle-mark { color:var(--gold); }
+html[data-theme="light"] .mentor-orbit-error { border-color:var(--gold); color:#F4F1E8; }
+
+html[data-theme="light"] .meridian-scroll-compass { border-color:var(--gold); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .meridian-scroll-compass > span,
+html[data-theme="light"] .meridian-scroll-compass > small { color:var(--gold); }
+html[data-theme="light"] .meridian-scroll-compass > b { color:#F4F1E8; }
+html[data-theme="light"] .session-chat-message.mine { border-color:var(--gold); background:#292925; color:#F4F1E8; }
+html[data-theme="light"] .session-chat-message.mine time { color:#D0CCBE; }
+html[data-theme="light"] .account-delete-warning { border-color:#D26B65; background:#482321; color:#FFD4CF; }
+html[data-theme="light"] .profile-preview-card,
+html[data-theme="light"] .profile-brand-preview,
+html[data-theme="light"] .profile-step-controls { background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .profile-preview-avatar { border-color:var(--gold); background:var(--gold); color:var(--ink); }
+html[data-theme="light"] .profile-choice input:checked + span,
+html[data-theme="light"] .profile-choice input:focus-visible + span { border-color:var(--gold); background:var(--gold); color:var(--ink); }
+html[data-theme="light"] .btn:not(.ghost):not(.secondary):not(.danger) { border-color:var(--ink) !important; background:var(--ink) !important; color:var(--gold) !important; }
+html[data-theme="light"] .public-header-actions .public-join,
+html[data-theme="light"] .public-hero .signal-actions .signal-primary,
+html[data-theme="light"] .public-final-cta .signal-primary { border-color:var(--ink); background:var(--ink); color:var(--gold); }
+html[data-theme="light"] .theme-choice-group label span { border-color:var(--gold); background:#292925; color:#F4F1E8; }
+html[data-theme="light"] .theme-choice-group input:checked + span { border-color:var(--gold); background:var(--gold); color:var(--ink); }
+html[data-theme="light"] .app-version { border-color:var(--ink); background:var(--gold); color:var(--ink); }
+html[data-theme="light"] .mobile-filter-toggle,
+html[data-theme="light"] #chips details.chip-group > summary { border-color:var(--gold); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .public-footer { color:var(--muted); }
+html[data-theme="light"] .public-final-cta,
+html[data-theme="light"] .public-footer { border-color:rgba(255,233,74,.4); background:#171715; color:#F4F1E8; }
+html[data-theme="light"] .public-final-cta h2,
+html[data-theme="light"] .public-final-cta .community-kicker,
+html[data-theme="light"] .public-footer span { color:#F4F1E8; }
+html[data-theme="light"] .public-footer a { color:var(--gold); }
