@@ -38,6 +38,7 @@ var active = "All",
 var tutorDirectoryRequestId = 0;
 var activeTutorProfile = null;
 var pendingBookingMentorId = "";
+var learnerJourneyTrackerRow = null;
 function canMentor(account) { return !!account && ["mentor", "both", "tutor"].indexOf(account.role) >= 0; }
 function canLearn(account) { return !!account && ["learner", "both", "student"].indexOf(account.role) >= 0; }
 function normalizeRole(role) { return role === "student" ? "learner" : role === "tutor" ? "mentor" : role; }
@@ -2524,8 +2525,8 @@ async function loadSessionChatMessages() {
       if (!signed.error && signed.data) signedUrl = signed.data.signedUrl;
     }
     var attachment = "";
-    if (signedUrl && row.attachment_type && row.attachment_type.indexOf("image/") === 0) attachment = '<a class="session-chat-file" href="' + esc(signedUrl) + '" target="_blank" rel="noopener"><img src="' + esc(signedUrl) + '" alt="' + esc(row.attachment_name || "Shared image") + '"><span>' + esc(row.attachment_name || "Image") + '</span></a>';
-    else if (signedUrl) attachment = '<a class="session-chat-file session-chat-pdf" href="' + esc(signedUrl) + '" target="_blank" rel="noopener">📄 ' + esc(row.attachment_name || "Open PDF") + '</a>';
+    if (signedUrl && row.attachment_type && row.attachment_type.indexOf("image/") === 0) attachment = '<button class="session-chat-attachment-preview" type="button" data-view-chat-attachment="image" data-attachment-url="' + esc(signedUrl) + '" data-attachment-name="' + esc(row.attachment_name || "Shared image") + '"><img src="' + esc(signedUrl) + '" alt="' + esc(row.attachment_name || "Shared image") + '"><span>' + esc(row.attachment_name || "Image") + '</span></button>';
+    else if (signedUrl) attachment = '<button class="session-chat-attachment-preview session-chat-pdf-preview" type="button" data-view-chat-attachment="pdf" data-attachment-url="' + esc(signedUrl) + '" data-attachment-name="' + esc(row.attachment_name || "Shared PDF") + '">📄 <span>' + esc(row.attachment_name || "View PDF") + '</span></button>';
     else if (row.attachment_path) attachment = '<span class="muted">Attachment unavailable</span>';
     var senderLabel = "You";
     if (row.sender_id !== user.id) {
@@ -2561,6 +2562,23 @@ document.getElementById("sessionChatDialog").addEventListener("close", function 
 });
 document.getElementById("sessionChatDialog").addEventListener("cancel", function (event) { event.preventDefault(); closeSessionChatSafely(); });
 document.getElementById("sessionChatClose").addEventListener("click", closeSessionChatSafely);
+document.getElementById("sessionChatMessages").addEventListener("click", function (event) {
+  var preview = event.target.closest("[data-view-chat-attachment]");
+  if (!preview) return;
+  var viewer = document.getElementById("sessionChatAttachmentViewer"), image = document.getElementById("sessionChatAttachmentImage"), pdf = document.getElementById("sessionChatAttachmentPdf");
+  document.getElementById("sessionChatAttachmentTitle").textContent = preview.dataset.attachmentName || "Shared attachment";
+  image.hidden = preview.dataset.viewChatAttachment !== "image";
+  pdf.hidden = preview.dataset.viewChatAttachment !== "pdf";
+  if (!image.hidden) image.src = preview.dataset.attachmentUrl;
+  if (!pdf.hidden) pdf.src = preview.dataset.attachmentUrl;
+  viewer.showModal();
+});
+document.getElementById("sessionChatAttachmentClose").addEventListener("click", function () { document.getElementById("sessionChatAttachmentViewer").close(); });
+document.getElementById("sessionChatAttachmentViewer").addEventListener("click", function (event) { if (event.target === this) this.close(); });
+document.getElementById("sessionChatAttachmentViewer").addEventListener("close", function () {
+  document.getElementById("sessionChatAttachmentImage").removeAttribute("src");
+  document.getElementById("sessionChatAttachmentPdf").removeAttribute("src");
+});
 document.getElementById("sessionChatText").addEventListener("keydown", function (event) {
   if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
   event.preventDefault();
@@ -3666,6 +3684,59 @@ function drawFeed() {
     ? '<div class="empty">No doubts yet. Be the first to ask one.</div>'
       : '<div class="empty">Sign in to view saved doubts and post a question.</div>';
 }
+var learnerJourneyFocusAreas = ["Finding direction", "Building confidence", "Trying something new", "Making a decision", "Building a habit", "Speaking up", "Exploring interests", "Other"];
+var learnerJourneyClarityLabels = ["Not clear yet", "A little clearer", "Getting clearer", "Mostly clear", "I know my next step"];
+function learnerJourneyClarityOptions(selected) {
+  return learnerJourneyClarityLabels.map(function (label, index) { var value = index + 1; return '<option value="' + value + '"' + (Number(selected) === value ? ' selected' : '') + '>' + value + ' · ' + esc(label) + '</option>'; }).join("");
+}
+function learnerJourneyChart(row) {
+  var points = [{ clarity:Number(row.initial_clarity || 3), at:row.created_at, reflection:"Starting point" }].concat(Array.isArray(row.checkins) ? row.checkins : []);
+  points = points.filter(function (point) { return Number(point.clarity) >= 1 && Number(point.clarity) <= 5; }).sort(function (a,b) { return new Date(a.at).getTime() - new Date(b.at).getTime(); }).slice(-20);
+  if (!points.length) return '<p class="muted">Your check-ins will appear here.</p>';
+  var xy = points.map(function (point,index) { return { x:points.length === 1 ? 250 : 42 + index * 416 / (points.length - 1), y:146 - (Number(point.clarity) - 1) * 27.5, point:point }; });
+  var path = xy.map(function (point,index) { return (index ? "L" : "M") + point.x.toFixed(1) + " " + point.y.toFixed(1); }).join(" ");
+  var date = function (value) { var parsed = new Date(value); return isNaN(parsed.getTime()) ? "" : parsed.toLocaleDateString(undefined,{month:"short",day:"numeric"}); };
+  return '<div class="journey-chart-wrap"><svg class="journey-clarity-chart" viewBox="0 0 500 190" role="img" aria-label="Clarity check-ins over time, rated from one to five">' + [36,63.5,91,118.5,146].map(function (y,index) { return '<line x1="34" y1="' + y + '" x2="466" y2="' + y + '" class="journey-chart-gridline"/><text x="22" y="' + (y+4) + '" class="journey-chart-axis" text-anchor="end">' + (5-index) + '</text>'; }).join("") + '<path d="' + path + '" class="journey-chart-line"/>' + xy.map(function (point) { return '<circle cx="' + point.x.toFixed(1) + '" cy="' + point.y.toFixed(1) + '" r="4.5" class="journey-chart-point"><title>' + esc(point.point.clarity + ' · ' + date(point.point.at)) + '</title></circle>'; }).join("") + '<text x="34" y="178" class="journey-chart-axis">' + esc(date(xy[0].point.at)) + '</text><text x="466" y="178" class="journey-chart-axis" text-anchor="end">' + esc(date(xy[xy.length-1].point.at)) + '</text></svg></div>';
+}
+function renderLearnerJourneyTracker(root,row,message) {
+  if (!root) return;
+  if (!row) {
+    root.innerHTML = '<p class="journey-tracker-intro">Choose one thing you want to move forward on. It could be a decision, a new experience, or a habit you want to build.</p><form class="journey-tracker-form" data-journey-form="setup"><label>What are you working toward?<input name="journey_title" maxlength="140" placeholder="Example: feel ready to speak up in a group" required></label><label>What kind of next step is this?<select name="focus_area">' + learnerJourneyFocusAreas.map(function(area){return '<option value="'+esc(area)+'">'+esc(area)+'</option>';}).join("") + '</select></label><label>Where are you starting from?<textarea name="starting_point" maxlength="600" rows="2" placeholder="What feels uncertain or important right now?"></textarea></label><label>One small step to begin with<input name="next_step" maxlength="240" placeholder="Example: ask someone about their experience" required></label><label>How clear does your next step feel today?<select name="clarity">' + learnerJourneyClarityOptions(3) + '</select></label><button class="btn" type="submit">Start my journey</button><p class="journey-tracker-status" id="learnerJourneyStatus" role="status">' + esc(message || "Only you can see this tracker.") + '</p></form>';
+    return;
+  }
+  var steps = Array.isArray(row.action_steps) ? row.action_steps : [], checks = Array.isArray(row.checkins) ? row.checkins : [], done = steps.filter(function(step){return !!step.done;}).length;
+  var history = [{at:row.created_at,title:"Started · "+row.journey_title}].concat(checks.slice(-4).reverse().map(function(item){return {at:item.at,title:"Clarity "+item.clarity+"/5"+(item.reflection?" · "+item.reflection:"")};}),steps.filter(function(item){return item.done;}).slice(-4).reverse().map(function(item){return {at:item.completed_at,title:"Completed · "+item.title};})).sort(function(a,b){return new Date(b.at||0)-new Date(a.at||0);}).slice(0,8);
+  root.innerHTML = '<div class="journey-tracker-overview"><div><span class="journey-focus-tag">'+esc(row.focus_area)+'</span><h3>'+esc(row.journey_title)+'</h3><p class="muted">'+esc(row.starting_point||"Your journey starts with the next step you choose.")+'</p></div><div class="journey-step-count"><b>'+done+'<span> / '+steps.length+'</span></b><small>steps completed</small></div></div><div class="journey-tracker-grid"><section class="journey-chart-card"><div class="journey-section-heading"><div><span class="community-kicker">YOUR CHECK-INS</span><h4>How clear does your next step feel?</h4></div><span class="journey-chart-scale">1 — 5</span></div>'+learnerJourneyChart(row)+'<p class="muted journey-chart-caption">Your own reflection over time. There is no score or comparison.</p></section><section class="journey-actions-card"><span class="community-kicker">SMALL STEPS ADD UP</span><h4>What you’re trying</h4><p class="journey-next-step"><b>Next step:</b> '+esc(row.next_step)+'</p>'+(steps.length?'<ol class="journey-action-list">'+steps.map(function(step){return '<li class="'+(step.done?'is-done':'')+'"><button type="button" data-journey-toggle="'+esc(step.id)+'" aria-pressed="'+!!step.done+'" aria-label="'+(step.done?'Reopen':'Mark complete')+' step: '+esc(step.title)+'">'+(step.done?'✓':'')+'</button><span>'+esc(step.title)+'</span></li>';}).join("")+'</ol>':'<p class="muted">Add small actions you can actually try, then mark them done.</p>')+'<form class="journey-inline-form" data-journey-form="step"><label class="visually-hidden" for="journeyNewStep">Add a small step</label><input id="journeyNewStep" name="step" maxlength="180" placeholder="Add a small step…" required'+(steps.length>=20?' disabled':'')+'><button class="btn ghost" type="submit"'+(steps.length>=20?' disabled':'')+'>Add</button></form></section></div><div class="journey-tracker-grid journey-tracker-lower"><section class="journey-checkin-card"><span class="community-kicker">PAUSE AND NOTICE</span><h4>Log a check-in</h4><form class="journey-tracker-form compact" data-journey-form="checkin"><label>How clear does your next step feel now?<select name="clarity">'+learnerJourneyClarityOptions(checks.length?checks[checks.length-1].clarity:row.initial_clarity)+'</select></label><label>What feels different, or what did you learn?<textarea name="reflection" maxlength="400" rows="2" placeholder="A short reflection is enough."></textarea></label><button class="btn" type="submit"'+(checks.length>=99?' disabled':'')+'>Save check-in</button></form></section><section class="journey-history-card"><span class="community-kicker">MILESTONES</span><h4>Your journey so far</h4><ol class="journey-history-list">'+history.map(function(item){var at=new Date(item.at);return '<li><time>'+(!isNaN(at.getTime())?esc(at.toLocaleDateString(undefined,{month:"short",day:"numeric"})):"")+'</time><span>'+esc(item.title)+'</span></li>';}).join("")+'</ol></section></div><details class="journey-edit-details"><summary>Adjust your goal or starting point</summary><form class="journey-tracker-form compact" data-journey-form="edit"><label>What are you working toward?<input name="journey_title" maxlength="140" value="'+esc(row.journey_title)+'" required></label><label>Focus area<select name="focus_area">'+learnerJourneyFocusAreas.map(function(area){return '<option value="'+esc(area)+'"'+(row.focus_area===area?' selected':'')+'>'+esc(area)+'</option>';}).join("")+'</select></label><label>Where did you start?<textarea name="starting_point" maxlength="600" rows="2">'+esc(row.starting_point||"")+'</textarea></label><label>Current next step<input name="next_step" maxlength="240" value="'+esc(row.next_step||"")+'" required></label><button class="btn ghost" type="submit">Save changes</button></form></details><p class="journey-tracker-status" id="learnerJourneyStatus" role="status">'+esc(message||"Your journey is private to you. Update it at your own pace.")+'</p>';
+}
+async function loadLearnerJourneyTracker(message) {
+  var root=document.getElementById("learnerJourneyTrackerContent"); if(!root||!user||!canLearn(user)||!supabaseClient)return;
+  root.innerHTML='<div class="local-loading">Loading your journey…</div>';
+  var result=await supabaseClient.from("learner_journey_trackers").select("learner_id,journey_title,focus_area,starting_point,next_step,initial_clarity,action_steps,checkins,created_at,updated_at").eq("learner_id",user.id).maybeSingle();
+  if(!root.isConnected)return;
+  if(result.error){learnerJourneyTrackerRow=null;root.innerHTML='<p class="muted">Journey tracking needs the latest Meridian database update. Your profile is still available.</p>';return;}
+  learnerJourneyTrackerRow=result.data||null; renderLearnerJourneyTracker(root,learnerJourneyTrackerRow,message);
+}
+async function saveLearnerJourneyTracker(row,message) {
+  var result=await supabaseClient.from("learner_journey_trackers").upsert(row,{onConflict:"learner_id"});
+  if(result.error){var status=document.getElementById("learnerJourneyStatus");if(status)status.textContent="Could not save your journey: "+authErrorText(result.error);document.querySelectorAll("#learnerJourneyTrackerContent button").forEach(function(button){button.disabled=false;});return;}
+  await loadLearnerJourneyTracker(message||"Journey updated.");
+}
+document.getElementById("meBody").addEventListener("submit",async function(event){
+  var form=event.target.closest("[data-journey-form]"); if(!form||!user||!canLearn(user))return; event.preventDefault();
+  var data=new FormData(form), action=form.dataset.journeyForm, now=new Date().toISOString(), row=learnerJourneyTrackerRow;
+  if(action==="setup"){var clarity=Number(data.get("clarity"));row={learner_id:user.id,journey_title:String(data.get("journey_title")||"").trim(),focus_area:String(data.get("focus_area")||"Finding direction"),starting_point:String(data.get("starting_point")||"").trim(),next_step:String(data.get("next_step")||"").trim(),initial_clarity:clarity,action_steps:[],checkins:[]};}
+  else if(!row)return;
+  else if(action==="edit")row=Object.assign({},row,{journey_title:String(data.get("journey_title")||"").trim(),focus_area:String(data.get("focus_area")||row.focus_area),starting_point:String(data.get("starting_point")||"").trim(),next_step:String(data.get("next_step")||"").trim()});
+  else if(action==="step"){var title=String(data.get("step")||"").trim();if(!title||(row.action_steps||[]).length>=20)return;var stepId=window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,8);row=Object.assign({},row,{action_steps:(row.action_steps||[]).concat([{id:stepId,title:title,done:false,created_at:now}])});}
+  else if(action==="checkin"){var reflection=String(data.get("reflection")||"").trim();if((row.checkins||[]).length>=100)return;row=Object.assign({},row,{checkins:(row.checkins||[]).concat([{id:Date.now().toString(36),at:now,clarity:Number(data.get("clarity")),reflection:reflection}])});}
+  form.querySelectorAll("button[type=submit]").forEach(function(button){button.disabled=true;});
+  await saveLearnerJourneyTracker(row,action==="checkin"?"Check-in saved. Notice how your next step feels over time.":"Journey updated.");
+});
+document.getElementById("meBody").addEventListener("click",async function(event){
+  var button=event.target.closest("[data-journey-toggle]");if(!button||!user||!learnerJourneyTrackerRow)return;
+  var steps=(learnerJourneyTrackerRow.action_steps||[]).map(function(step){if(step.id!==button.dataset.journeyToggle)return step;return Object.assign({},step,{done:!step.done,completed_at:!step.done?new Date().toISOString():null});});
+  button.disabled=true;await saveLearnerJourneyTracker(Object.assign({},learnerJourneyTrackerRow,{action_steps:steps}),"Nice work—your milestone is updated.");
+});
 function drawMe() {
   var h = "";
   if (!user) {
@@ -3681,6 +3752,7 @@ function drawMe() {
     h = '<div class="me-profile-page"><div class="me-profile-hero"><div class="me-cover" id="myProfileCover"></div><div class="me-identity-row"><div class="me-avatar">' + (user.avatarUrl ? '<img src="' + esc(user.avatarUrl) + '" alt="Profile photo">' : esc(ini(user.n))) + '</div><div class="me-identity-copy"><h3>' + esc(user.n) + '</h3><p>' + esc(accountTypeLabel(user.role)) + ' · Class ' + esc(String(user.grade || "—")) + '</p></div></div></div><div class="me-page-grid"><section class="box me-detail-panel"><h3>Account details</h3><dl class="me-detail-list"><div><dt>Email</dt><dd>' + esc(user.e) + '</dd></div><div><dt>Account type</dt><dd>' + esc(accountTypeLabel(user.role)) + '</dd></div><div><dt>Class</dt><dd>' + esc(String(user.grade || "—")) + '</dd></div><div><dt>School</dt><dd>' + esc(location.school || "Add your school") + '</dd></div><div><dt>Location</dt><dd>' + esc(locationText) + '</dd></div></dl></section><aside class="box me-control-panel"><h3>Profile settings</h3><p class="muted">Keep your profile photo, banner, school, and location up to date.</p><button class="btn me-edit-button" data-edit-details>Edit profile</button><div class="me-image-actions"><label class="btn ghost">Change profile photo<input type="file" accept="image/jpeg,image/png,image/webp" data-profile-image="avatar"></label><label class="btn ghost">Change banner<input type="file" accept="image/jpeg,image/png,image/webp" data-profile-image="banner"></label></div><div class="me-community"><h4>Community</h4><div class="profile-social" id="myFollowStats">Loading followers…</div></div></aside></div></div>';
     h = h.replace(/<section class="box me-detail-panel">[\s\S]*?<\/section>/, '<section class="box me-detail-panel"><h3>Profile</h3><p>' + esc(accountTypeLabel(user.role)) + ' · Class ' + esc(String(user.grade || "—")) + '</p><p class="muted">School: ' + esc(location.school || "—") + '<br>Location: ' + esc(locationText) + '</p>' + guidanceDetail + '</section>');
     h = h.replace(/<aside class="box me-control-panel">[\s\S]*?<\/aside>/, '<aside class="box me-control-panel"><h3>Community</h3><div class="profile-social" id="myFollowStats">Loading followers…</div><a class="btn ghost" href="#settings">Account and profile settings</a></aside>');
+    if (canLearn(user)) h += '<section class="box learner-journey-tracker" aria-labelledby="learnerJourneyHeading"><div class="journey-tracker-heading"><div><span class="community-kicker">YOUR NEXT BEARING</span><h2 id="learnerJourneyHeading">Your journey</h2><p class="muted">Track the steps you take toward something that matters to you.</p></div></div><div id="learnerJourneyTrackerContent"><div class="local-loading">Loading your journey…</div></div></section>';
   }
   document.getElementById("meBody").innerHTML = h;
   if (user && user.bannerUrl) {
@@ -3691,6 +3763,7 @@ function drawMe() {
   if (user) enableProfileImageView(document.querySelector("#meBody .me-avatar"), user.avatarUrl, "profile photo");
   document.querySelectorAll('#meBody [data-profile-image]').forEach(function (input) { input.onchange = async function () { if (input.files[0]) await uploadProfileImage(input.files[0], input.dataset.profileImage); }; });
   if (user) loadProfileSocialForMe();
+  if (user && canLearn(user)) loadLearnerJourneyTracker();
 }
 async function loadProfileSocialForMe() {
   var target = document.getElementById("myFollowStats"); if (!target || !user) return;

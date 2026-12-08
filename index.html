@@ -2729,6 +2729,63 @@ dialog.session-chat-dialog[open] {
 .session-chat-form-meta { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:15px; margin-top:4px; color:var(--muted); font-size:11px; }
 .session-chat-form-meta p { margin:0; }
 .session-chat-file-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.learner-journey-tracker { display:grid; gap:18px; margin-top:22px; padding:clamp(18px,3vw,34px); }
+.journey-tracker-heading h2 { margin:5px 0; font-size:clamp(25px,3vw,34px); }
+.journey-tracker-heading p { margin:6px 0 0; }
+.journey-tracker-intro { max-width:740px; color:var(--muted); line-height:1.6; }
+.journey-tracker .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+.journey-tracker-overview { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:18px; border:1px solid var(--line); background:var(--surface); }
+.journey-tracker-overview h3 { margin:10px 0 6px; font-size:clamp(22px,3vw,32px); }
+.journey-tracker-overview p { margin:0; max-width:680px; }
+.journey-focus-tag { display:inline-flex; padding:5px 8px; border:1px solid var(--brand); color:var(--brand); font:11px "Space Mono",monospace; text-transform:uppercase; letter-spacing:.04em; }
+.journey-step-count { flex:0 0 auto; display:grid; gap:2px; text-align:right; }
+.journey-step-count b { font:24px "Space Mono",monospace; color:var(--brand); }
+.journey-step-count b span { color:var(--muted); font-size:14px; }
+.journey-step-count small,.journey-chart-scale { color:var(--muted); font:10px "Space Mono",monospace; text-transform:uppercase; }
+.journey-tracker-grid { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr); gap:14px; }
+.journey-chart-card,.journey-actions-card,.journey-checkin-card,.journey-history-card { min-width:0; padding:18px; border:1px solid var(--line); background:var(--surface); }
+.journey-section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.journey-section-heading h4,.journey-actions-card h4,.journey-checkin-card h4,.journey-history-card h4 { margin:6px 0 12px; font-size:17px; }
+.journey-chart-wrap { width:100%; overflow:hidden; }
+.journey-clarity-chart { display:block; width:100%; height:auto; overflow:visible; }
+.journey-chart-gridline { stroke:var(--line); stroke-width:1; }
+.journey-chart-axis { fill:var(--muted); font:10px "Space Mono",monospace; }
+.journey-chart-line { fill:none; stroke:var(--brand); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.journey-chart-point { fill:var(--brand); stroke:var(--bg); stroke-width:2; }
+.journey-chart-caption { margin:0; font-size:12px; }
+.journey-next-step { padding:10px 12px; border-left:3px solid var(--brand); background:var(--bg); line-height:1.5; }
+.journey-action-list,.journey-history-list { display:grid; gap:8px; margin:12px 0; padding:0; list-style:none; }
+.journey-action-list li,.journey-history-list li { display:flex; align-items:flex-start; gap:9px; line-height:1.45; overflow-wrap:anywhere; }
+.journey-action-list li > button { flex:0 0 24px; width:24px; height:24px; padding:0; border:1px solid var(--line); background:transparent; color:var(--brand); cursor:pointer; }
+.journey-action-list li.is-done > span { color:var(--muted); text-decoration:line-through; }
+.journey-action-list li.is-done > button { border-color:var(--brand); background:var(--brand); color:var(--bg); }
+.journey-history-list time { flex:0 0 62px; color:var(--muted); font:10px "Space Mono",monospace; }
+.journey-inline-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:14px; }
+.journey-inline-form input,.journey-tracker-form input,.journey-tracker-form textarea,.journey-tracker-form select { width:100%; border:1px solid var(--line); border-radius:0; background:var(--bg); color:var(--ink); padding:10px 11px; font:inherit; }
+.journey-tracker-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:14px; max-width:1000px; }
+.journey-tracker-form label { display:grid; align-content:start; gap:6px; font-size:13px; font-weight:600; }
+.journey-tracker-form label:first-child { grid-column:1/-1; }
+.journey-tracker-form > button { justify-self:start; }
+.journey-tracker-form .journey-tracker-status { grid-column:1/-1; }
+.journey-tracker-form.compact { grid-template-columns:minmax(0,1fr); gap:10px; }
+.journey-tracker-form.compact label:first-child { grid-column:auto; }
+.journey-tracker-form.compact > button { justify-self:start; }
+.journey-edit-details { padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.journey-edit-details summary { color:var(--muted); cursor:pointer; }
+.journey-edit-details form { margin-top:14px; }
+.journey-tracker-status { min-height:18px; margin:0; color:var(--muted); font-size:12px; }
+.session-chat-attachment-preview { display:flex; flex-direction:column; align-items:flex-start; gap:6px; max-width:min(460px,100%); margin-top:10px; padding:0; border:0; background:transparent; color:var(--muted); text-align:left; cursor:zoom-in; }
+.session-chat-attachment-preview img { display:block; max-width:min(460px,68vw); max-height:280px; object-fit:contain; border:1px solid var(--brand); background:#080808; }
+.session-chat-attachment-preview span { max-width:100%; color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.session-chat-pdf-preview { flex-direction:row; align-items:center; padding:9px 12px; border:1px solid var(--line); color:var(--brand); cursor:pointer; }
+#sessionChatAttachmentViewer { width:min(96vw,1200px); max-width:none; max-height:94dvh; padding:0; border:1px solid var(--brand); border-radius:0; background:#080808; color:#f4f1e8; }
+#sessionChatAttachmentViewer::backdrop { background:rgba(0,0,0,.88); }
+.session-chat-attachment-viewer-shell { display:flex; flex-direction:column; max-height:94dvh; }
+.session-chat-attachment-viewer-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px 14px; border-bottom:1px solid #444; }
+.session-chat-attachment-viewer-head h2 { margin:0; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+#sessionChatAttachmentImage { display:block; max-width:100%; max-height:calc(94dvh - 58px); margin:auto; object-fit:contain; }
+#sessionChatAttachmentPdf { display:block; width:min(92vw,1100px); height:min(82dvh,820px); border:0; background:#fff; }
+#sessionChatAttachmentImage[hidden],#sessionChatAttachmentPdf[hidden] { display:none; }
 .mentor-student-notes-panel { grid-column:2; display:flex; min-width:0; min-height:0; flex-direction:column; gap:12px; padding:18px; border-left:1px solid var(--line); background:var(--surface); }
 .mentor-student-notes-panel[hidden] { display:none !important; }
 .mentor-student-notes-panel .visually-hidden,.mentor-student-notes-dialog-shell .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
@@ -2760,6 +2817,11 @@ dialog.session-chat-dialog[open] {
   .session-chat-composer #sessionChatSend { min-height:42px; padding:8px 12px; }
   .mentor-student-notes-table th,.mentor-student-notes-table td { padding:9px 6px; font-size:12px; }
   .mentor-student-notes-dialog-shell { padding:16px; }
+  .journey-tracker-grid { grid-template-columns:minmax(0,1fr); }
+  .journey-tracker-form { grid-template-columns:minmax(0,1fr); }
+  .journey-tracker-form label:first-child { grid-column:auto; }
+  .journey-tracker-overview { padding:14px; }
+  .journey-chart-card,.journey-actions-card,.journey-checkin-card,.journey-history-card { padding:14px; }
 }
 </style>
     <link rel="stylesheet" href="assets/meridian-motion.css?v=20261208-reading-progress">
@@ -3131,6 +3193,7 @@ dialog.session-chat-dialog[open] {
         <form class="session-chat-form" id="sessionChatForm"><div class="session-chat-composer"><label class="session-chat-attach" for="sessionChatFile" title="Attach a study file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-8.9 8.9a6 6 0 0 1-8.5-8.5l9.6-9.6a4 4 0 0 1 5.7 5.7l-9.6 9.6a2 2 0 0 1-2.8-2.8l8.9-8.9"/></svg><input id="sessionChatFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="Attach a JPG, PNG, WebP, or PDF file up to 10 MB"></label><textarea id="sessionChatText" maxlength="2000" rows="1" placeholder="Message about the study topic…" aria-label="Write a message. Press Enter to send, Shift plus Enter for a new line."></textarea><button class="btn" id="sessionChatSend" type="submit">Send</button></div><div class="session-chat-form-meta"><span class="session-chat-file-name" id="sessionChatFileName">JPG, PNG, WebP, or PDF · up to 10 MB</span><p class="session-chat-status" id="sessionChatStatus" role="status"></p></div></form>
       </div>
     </dialog>
+    <dialog id="sessionChatAttachmentViewer" aria-labelledby="sessionChatAttachmentTitle"><div class="session-chat-attachment-viewer-shell"><header class="session-chat-attachment-viewer-head"><h2 id="sessionChatAttachmentTitle">Attachment</h2><button class="session-chat-close" id="sessionChatAttachmentClose" type="button" aria-label="Close attachment preview">×</button></header><img id="sessionChatAttachmentImage" alt="" hidden><iframe id="sessionChatAttachmentPdf" title="PDF attachment preview" hidden></iframe></div></dialog>
     <dialog id="mentorStudentNotesDialog" class="mentor-student-notes-dialog" aria-labelledby="mentorStudentNotesTitle">
       <div class="mentor-student-notes-dialog-shell">
         <header><div><span class="community-kicker">PRIVATE TO YOU</span><h2 id="mentorStudentNotesTitle">Student notes</h2><p id="mentorStudentNotesSubtitle"></p></div><button class="session-chat-close" id="mentorStudentNotesClose" type="button" aria-label="Save and close notes">×</button></header>
@@ -3178,7 +3241,7 @@ dialog.session-chat-dialog[open] {
     <script src="supabase-config.js"></script>
     <script src="assets/mentor-orbit.js?v=20261208-butter-yellow"></script>
     <script src="assets/meridian-top-dock.js?v=20261206-glidingnav"></script>
-    <script src="app.js?v=20261208-chat-composer"></script>
+    <script src="app.js?v=20261209-personal-journey"></script>
     <script type="module" src="assets/threeui-predictive-arc/threeui-predictive-arc.js?v=20261207-gold-radar"></script>
     <script src="assets/meridian-scroll-loader.js?v=20261208-live-scroll-progress" defer></script>
     <script src="assets/meridian-motion.js?v=20261208-gsap-story" defer></script>
