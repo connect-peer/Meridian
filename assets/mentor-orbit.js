@@ -53,7 +53,7 @@
   function drawTile(ctx, mentor, index) {
     var lightTheme = document.documentElement.dataset.theme === "light";
     var tileBackground = lightTheme ? "#FFFEFA" : "#111110";
-    var borderColor = lightTheme ? "rgba(112,89,0,.58)" : "rgba(255,233,74,.72)";
+    var borderColor = lightTheme ? "rgba(255,233,74,.95)" : "rgba(255,233,74,.72)";
     var primaryText = lightTheme ? "#171715" : "#F4F1E8";
     var secondaryText = lightTheme ? "#625F57" : "#C8C4BA";
     var x = (index % COLS) * TILE_W, y = Math.floor(index / COLS) * TILE_H;
