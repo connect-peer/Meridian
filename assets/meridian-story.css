@@ -31,6 +31,10 @@
 .meridian-route-enter { animation:meridian-route-arrive .38s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes meridian-route-arrive { from { opacity:.65; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
 
+/* A persistent Meridian-gold curtain keeps route changes inside the app shell. */
+.meridian-route-wipe { position:fixed; inset:0; z-index:10000; background:#ffe94a; pointer-events:none; will-change:clip-path; }
+.meridian-route-wipe[hidden] { display:none; }
+
 /* Mentor journey: hold the map in view while the milestones take their turn. */
 .mentor-journey-heading { margin-bottom:20px; }
 .mentor-journey-heading > span { color:var(--brand); font:10px "Space Mono",monospace; letter-spacing:.1em; }

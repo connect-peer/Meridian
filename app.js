@@ -201,7 +201,7 @@ function draw() {
         : t.s.length ? "Guidance in " + t.s.slice(0, 2).join(" and ") + ". Explore their Journey map for their own choices and lessons." : "Explore the Journey map to see what this Mentor has learned.";
       return (
         '<article class="card" data-profile-index="' + i + '" tabindex="0" aria-label="View ' + esc(t.me ? t.n : publicName(t.n)) + ' Journey map"><div class="body">' +
-        '<div class="av" aria-hidden="true">' +
+        '<div class="av" data-transition-shared="mentor-avatar" aria-hidden="true">' +
         (t.avatarUrl ? '<img src="' + esc(t.avatarUrl) + '" alt="">' : ini(t.n)) +
         "</div>" +
         '<h3><span class="tutor-name">' +
@@ -320,6 +320,9 @@ function meridianPaperFrame(tutor, journey, size) {
 async function showTutorProfile(tutor) {
   if (!tutor) return;
   activeTutorProfile = tutor;
+  var card = document.querySelector('[data-profile-index="' + tutors.indexOf(tutor) + '"]');
+  var sourceAvatar = card && card.querySelector('[data-transition-shared="mentor-avatar"]');
+  meridianPendingSharedTransition = sourceAvatar ? { key: "mentor-avatar", source: sourceAvatar } : null;
   if (location.hash !== "#profile") location.hash = "profile";
   else route();
 }
@@ -426,7 +429,7 @@ function renderTutorProfilePage() {
   var root = document.getElementById("tutorProfileContent");
   if (!tutor || !root) return;
   var locationText = (tutor.me ? [tutor.school, tutor.city, tutor.state, tutor.country] : [tutor.city, tutor.state, tutor.country]).filter(Boolean).join(" · ");
-  root.innerHTML = '<button type="button" class="btn ghost profile-back" id="profileBack">← Back to Meridian Mentors</button><div class="profile-cover" id="profileCover"></div><section class="profile-head"><div class="av" id="profileAvatar">' + (tutor.avatarUrl ? '<img src="' + esc(tutor.avatarUrl) + '" alt="">' : esc(ini(publicName(tutor.n)))) + '</div><h2>' + esc(tutor.me ? tutor.n : publicName(tutor.n)) + (tutor.verified ? ' <span class="verify-badge">Journey map verified</span>' : tutor.me ? ' <span class="verify-review-state">' + esc(tutor.verificationStatus || "Not verified") + '</span>' : '') + '</h2><div class="profile-meta">Class ' + esc(String(tutor.g || "").replace(/^Class\s*/i, "")) + ' · ' + esc(locationText) + '</div><p>' + esc(tutor.h) + '</p><div class="tags">' + tutor.s.map(function (subject) { return '<span class="tag">' + esc(subject) + '</span>'; }).join("") + '</div><div class="profile-social" id="profileSocialStats"><span>Loading followers…</span></div><button class="btn" id="profileBook">' + (tutor.me ? 'Edit mentor profile' : 'Book a Bearings call') + '</button>' + (tutor.me ? '<div class="profile-appearance"><label class="btn ghost">Change profile photo<input type="file" accept="image/jpeg,image/png,image/webp" data-profile-image="avatar"></label><label class="btn ghost">Change banner<input type="file" accept="image/jpeg,image/png,image/webp" data-profile-image="banner"></label></div>' : '') + '</section><div class="profile-tabs"><button class="btn ghost" data-profile-tab="about" aria-pressed="true">About</button><button class="btn ghost" data-profile-tab="answers" aria-pressed="false">Guidance</button></div><div class="profile-content" id="profileContent"></div>';
+  root.innerHTML = '<button type="button" class="btn ghost profile-back" id="profileBack">← Back to Meridian Mentors</button><div class="profile-cover" id="profileCover"></div><section class="profile-head"><div class="av" id="profileAvatar" data-transition-shared="mentor-avatar">' + (tutor.avatarUrl ? '<img src="' + esc(tutor.avatarUrl) + '" alt="">' : esc(ini(publicName(tutor.n)))) + '</div><h2>' + esc(tutor.me ? tutor.n : publicName(tutor.n)) + (tutor.verified ? ' <span class="verify-badge">Journey map verified</span>' : tutor.me ? ' <span class="verify-review-state">' + esc(tutor.verificationStatus || "Not verified") + '</span>' : '') + '</h2><div class="profile-meta">Class ' + esc(String(tutor.g || "").replace(/^Class\s*/i, "")) + ' · ' + esc(locationText) + '</div><p>' + esc(tutor.h) + '</p><div class="tags">' + tutor.s.map(function (subject) { return '<span class="tag">' + esc(subject) + '</span>'; }).join("") + '</div><div class="profile-social" id="profileSocialStats"><span>Loading followers…</span></div><button class="btn" id="profileBook">' + (tutor.me ? 'Edit mentor profile' : 'Book a Bearings call') + '</button>' + (tutor.me ? '<div class="profile-appearance"><label class="btn ghost">Change profile photo<input type="file" accept="image/jpeg,image/png,image/webp" data-profile-image="avatar"></label><label class="btn ghost">Change banner<input type="file" accept="image/jpeg,image/png,image/webp" data-profile-image="banner"></label></div>' : '') + '</section><div class="profile-tabs"><button class="btn ghost" data-profile-tab="about" aria-pressed="true">About</button><button class="btn ghost" data-profile-tab="answers" aria-pressed="false">Guidance</button></div><div class="profile-content" id="profileContent"></div>';
   root.querySelectorAll(".profile-appearance").forEach(function (controls) { controls.remove(); });
   if (!tutor.me) {
     var reportButton = document.createElement("button");
@@ -3315,6 +3318,76 @@ document.getElementById("fPost").addEventListener("click", async function () {
   drawFeed();
 });
 var curRoute = "home";
+var meridianPendingSharedTransition = null;
+var meridianRouteTransition = { ready: false, active: false, bypass: false, queued: false };
+function playMeridianRouteTransition() {
+  var curtain = document.getElementById("meridianRouteWipe");
+  if (!curtain || typeof curtain.animate !== "function") return false;
+  meridianRouteTransition.active = true;
+  curtain.hidden = false;
+  curtain.style.clipPath = "inset(0 100% 0 0)";
+  var shared = meridianPendingSharedTransition;
+  meridianPendingSharedTransition = null;
+  var ghost = null;
+  var fromRect = null;
+  if (shared && shared.source && shared.source.isConnected) {
+    fromRect = shared.source.getBoundingClientRect();
+    if (!fromRect.width || !fromRect.height) { shared = null; fromRect = null; }
+  }
+  if (shared && fromRect) {
+    ghost = shared.source.cloneNode(true);
+    ghost.removeAttribute("id");
+    ghost.removeAttribute("data-transition-shared");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.style.position = "fixed";
+    ghost.style.left = fromRect.left + "px";
+    ghost.style.top = fromRect.top + "px";
+    ghost.style.width = fromRect.width + "px";
+    ghost.style.height = fromRect.height + "px";
+    ghost.style.margin = "0";
+    ghost.style.zIndex = "10001";
+    ghost.style.pointerEvents = "none";
+    ghost.style.overflow = "hidden";
+    document.body.appendChild(ghost);
+  }
+  requestAnimationFrame(function () {
+    var cover = curtain.animate(
+      [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }],
+      { duration: 330, easing: "cubic-bezier(.76,0,.24,1)" }
+    );
+    cover.finished.then(function () {
+      meridianRouteTransition.bypass = true;
+      meridianRouteTransition.queued = false;
+      try { route(); } finally { meridianRouteTransition.bypass = false; }
+      var morph = Promise.resolve();
+      if (ghost) {
+        var target = document.querySelector('[data-v="profile"] [data-transition-shared="' + shared.key + '"]');
+        if (target) {
+          var toRect = target.getBoundingClientRect();
+          morph = ghost.animate([
+            { left: fromRect.left + "px", top: fromRect.top + "px", width: fromRect.width + "px", height: fromRect.height + "px" },
+            { left: toRect.left + "px", top: toRect.top + "px", width: toRect.width + "px", height: toRect.height + "px" }
+          ], { duration: 570, easing: "cubic-bezier(.2,.75,.25,1)", fill: "forwards" }).finished.catch(function () {});
+        }
+      }
+      var reveal = curtain.animate(
+        [{ clipPath: "inset(0)" }, { clipPath: "inset(0 0 0 100%)" }],
+        { duration: 380, easing: "cubic-bezier(.76,0,.24,1)" }
+      );
+      return Promise.all([reveal.finished.catch(function () {}), morph]);
+    }).catch(function () {
+      meridianRouteTransition.bypass = true;
+      try { route(); } finally { meridianRouteTransition.bypass = false; }
+    }).finally(function () {
+      if (ghost && ghost.isConnected) ghost.remove();
+      curtain.hidden = true;
+      curtain.style.clipPath = "inset(0 100% 0 0)";
+      meridianRouteTransition.active = false;
+      if (meridianRouteTransition.queued) route();
+    });
+  });
+  return true;
+}
 function postHtml(p) {
   var open = openR[p.id],
     n = p.rep.length;
@@ -3507,7 +3580,13 @@ function route() {
   if (h === "home" && canLearn(user) && canMentor(user) && activeWorkspace === "mentor") h = "dashboard";
   if (h === "dashboard" && canLearn(user) && canMentor(user) && activeWorkspace !== "mentor") h = "home";
   if (h === "dashboard" && !canMentor(user)) h = "home";
+  if (meridianRouteTransition.ready && !meridianRouteTransition.bypass && h !== curRoute && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (meridianRouteTransition.active) meridianRouteTransition.queued = true;
+    else if (playMeridianRouteTransition()) return;
+  }
   curRoute = h;
+  meridianRouteTransition.ready = true;
+  if (!meridianRouteTransition.active) meridianPendingSharedTransition = null;
   document.body.classList.toggle("public-mode", !user);
   document.dispatchEvent(new Event("meridian:public-mode-change"));
   document.body.classList.toggle("home-feed", h === "feed");
