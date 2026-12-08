@@ -2561,6 +2561,16 @@ document.getElementById("sessionChatDialog").addEventListener("close", function 
 });
 document.getElementById("sessionChatDialog").addEventListener("cancel", function (event) { event.preventDefault(); closeSessionChatSafely(); });
 document.getElementById("sessionChatClose").addEventListener("click", closeSessionChatSafely);
+document.getElementById("sessionChatText").addEventListener("keydown", function (event) {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  document.getElementById("sessionChatForm").requestSubmit();
+});
+document.getElementById("sessionChatFile").addEventListener("change", function () {
+  var fileName = document.getElementById("sessionChatFileName"), file = this.files && this.files[0];
+  fileName.textContent = file ? file.name : "JPG, PNG, WebP, or PDF · up to 10 MB";
+  fileName.title = file ? file.name : "";
+});
 document.getElementById("sessionChatCancel").addEventListener("click", async function () {
   if (!activeChatSession || !user || sessionChatBusy || !["pending", "confirmed"].includes(activeChatSession.status)) return;
   if (!window.confirm("Cancel this booked session? The chat will become read-only for both people.")) return;
@@ -2595,7 +2605,7 @@ document.getElementById("sessionChatForm").addEventListener("submit", async func
     }
     var inserted = await supabaseClient.from("peer_session_messages").insert({ session_id: sendingSession.id, sender_id: user.id, content: body, attachment_path: path, attachment_name: file ? file.name.slice(0, 180) : null, attachment_type: file ? file.type : null });
     if (inserted.error) throw inserted.error;
-    text.value = ""; picker.value = ""; status.textContent = "Sent."; if (activeChatSession && activeChatSession.id === sendingSession.id) { sessionChatSignature = ""; await loadSessionChatMessages(); }
+    text.value = ""; picker.value = ""; document.getElementById("sessionChatFileName").textContent = "JPG, PNG, WebP, or PDF · up to 10 MB"; document.getElementById("sessionChatFileName").title = ""; status.textContent = "Sent."; if (activeChatSession && activeChatSession.id === sendingSession.id) { sessionChatSignature = ""; await loadSessionChatMessages(); }
   } catch (error) {
     uploadError = error;
     if (path) await supabaseClient.storage.from("session-chat-files").remove([path]);
