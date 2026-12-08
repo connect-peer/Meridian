@@ -257,9 +257,6 @@
       if (!empty && !initialized && !loading) openPanel(true);
     }
   }
-  document.addEventListener("meridian-themechange", function () {
-    if (initialized && panel && !panel.hidden && latestMentors.length) addCards(latestMentors.slice(0, MAX_CARDS));
-  });
   if (toggle) toggle.addEventListener("click", openPanel);
   document.addEventListener("meridian:view-change", function (event) {
     if (event.detail && event.detail.route !== "home") {

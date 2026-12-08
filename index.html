@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-theme-preference="system">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -11,50 +11,25 @@
     <meta name="application-name" content="Meridian">
     <meta name="apple-mobile-web-app-title" content="Meridian">
     <meta name="theme-color" content="#0B0B0C">
-    <script>
-      (function () {
-        var choice = "system";
-        try { choice = localStorage.getItem("meridian-theme") || "system"; } catch (_) {}
-        if (["system", "light", "dark"].indexOf(choice) < 0) choice = "system";
-        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.dataset.themePreference = choice;
-        document.documentElement.dataset.theme = choice === "system" ? (prefersDark ? "dark" : "light") : choice;
-        var themeColor = document.querySelector('meta[name="theme-color"]');
-        if (themeColor) themeColor.setAttribute("content", document.documentElement.dataset.theme === "dark" ? "#0B0B0C" : "#FFE94A");
-      })();
-    </script>
     <link rel="icon" type="image/svg+xml" href="assets/brand/meridian-icon-yellow.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
 :root {
-  --bg: #f3f6fb;
-  --surface: #ffffff;
-  --ink: #0f1b33;
-  --muted: #58647d;
-  --line: #dde3ef;
-  --brand: #2b4eff;
-  --brand-ink: #ffffff;
-  --gold: #ffc233;
-  --green: #12805a;
-  --soft: #e8edff;
+  --bg: #0B0B0C;
+  --surface: #151518;
+  --ink: #F4F1E8;
+  --muted: #B8B4AA;
+  --line: #F4F1E8;
+  --brand: #FFE94A;
+  --brand-ink: #111111;
+  --gold: #FFE94A;
+  --green: #57D68A;
+  --soft: #302B15;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0c1224;
-    --surface: #151d36;
-    --ink: #eef2ff;
-    --muted: #a3aeca;
-    --line: #26314f;
-    --brand: #7c93ff;
-    --brand-ink: #0c1224;
-    --soft: #1e2a54;
-    --green: #4cc796;
-  }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -1523,8 +1498,7 @@ dialog, .profile-image-viewer {
 
 /* Meridian notebook system — shared shell and component foundation. */
 :root,
-:root[data-theme="dark"],
-:root[data-theme="light"] {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0B0B0C;
   --surface: #151518;
@@ -2750,7 +2724,6 @@ dialog.session-chat-dialog[open] {
     <link rel="stylesheet" href="assets/mentor-orbit.css?v=20261206-meridianorbit">
     <link rel="stylesheet" href="assets/meridian-top-dock.css?v=20261206-glidingnav">
     <link rel="stylesheet" href="assets/threeui-3d-paper/meridian-paper.css?v=0f64e6ba2d5f">
-    <link rel="stylesheet" href="assets/meridian-theme.css?v=20261208-yellow-charcoal">
   </head>
   <body>
     <section id="publicLanding" class="public-landing" data-v="welcome" hidden aria-labelledby="publicLandingTitle">
@@ -3051,7 +3024,6 @@ dialog.session-chat-dialog[open] {
         <div class="wrap">
           <div class="social-feed-title"><div><span class="community-kicker">YOUR PREFERENCES</span><h1>Settings</h1></div></div>
           <div class="settings-page-grid">
-            <section class="box appearance-settings"><h2>Appearance</h2><p class="muted">Choose the look that feels right. “Use device setting” follows your phone or computer automatically.</p><fieldset class="theme-choice-group" aria-label="Color theme"><legend>Color theme</legend><label><input type="radio" name="meridian-theme-choice" value="system" data-theme-choice><span>Use device setting</span></label><label><input type="radio" name="meridian-theme-choice" value="light" data-theme-choice><span>Light</span></label><label><input type="radio" name="meridian-theme-choice" value="dark" data-theme-choice><span>Dark</span></label></fieldset></section>
             <section class="box"><h2>Account and profile</h2><p class="muted">Update your account details, profile photo, banner, school, and location.</p><div id="accountSettingsBody"></div></section>
             <section class="box" id="mentorSettingsPanel" hidden><h2>Mentor workspace</h2><p class="muted">Edit your mentor profile, submit verification, manage achievements, and control profile visibility here. Block unavailable booking times from your dashboard.</p><div id="mentorSettingsBody"></div></section>
             <section class="box settings-history-panel"><h2>Session history</h2><p class="muted">Past and cancelled sessions, with chat history when available.</p><div id="sessionHistory"><div class="community-empty">Loading your session history…</div></div></section>
@@ -3148,6 +3120,5 @@ dialog.session-chat-dialog[open] {
     <script type="module" src="assets/threeui-predictive-arc/threeui-predictive-arc.js?v=20261207-gold-radar"></script>
     <script src="assets/meridian-scroll-loader.js?v=20261208-live-scroll-progress" defer></script>
     <script src="assets/meridian-motion.js?v=20261208-gsap-story" defer></script>
-    <script src="assets/meridian-theme.js?v=20261208-butter-yellow" defer></script>
   </body>
 </html>
