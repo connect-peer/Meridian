@@ -764,7 +764,7 @@ function hideStartupLoader(immediate) {
       animationRemaining = 1900;
     }
   }
-  var delay = immediate || reducedMotion ? 0 : animationRemaining > 0 ? animationRemaining : 160;
+  var delay = immediate || reducedMotion ? 0 : Math.max(animationRemaining, 1900);
   startupLoaderHideTimer = window.setTimeout(function () {
     loader.classList.add("is-done");
     startupLoaderHideTimer = null;

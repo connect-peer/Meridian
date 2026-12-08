@@ -4,13 +4,11 @@
 .startup-brand { width:min(560px,78vw); gap:0; }
 .startup-wordmark { position:relative; display:block; width:100%; aspect-ratio:319 / 124; }
 .startup-wordmark img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-.startup-wordmark-left { clip-path:inset(0 53% 0 47%); animation:startup-reveal-left .78s cubic-bezier(.22,1,.36,1) .48s both; }
-.startup-wordmark-right { clip-path:inset(0 0 0 49.2%); animation:startup-reveal-right .78s cubic-bezier(.22,1,.36,1) .48s both; }
+.startup-wordmark-left,.startup-wordmark-right { clip-path:none; animation:startup-wordmark-arrive .62s cubic-bezier(.22,1,.36,1) .32s both; }
 .startup-wordmark-axis { position:absolute; left:47%; top:16.1%; width:2.2%; height:67.8%; transform:scaleY(0); transform-origin:center top; background:var(--brand); animation:startup-draw-axis .42s cubic-bezier(.2,.8,.2,1) .12s both; }
 .startup-caption { margin-top:18px; opacity:0; transform:translateY(8px); animation:startup-caption-arrive .38s ease-out 1.12s both; }
 .startup-brand { animation:startup-brand-settle .55s cubic-bezier(.2,.8,.2,1) 1.35s both; }
-@keyframes startup-reveal-left { to { clip-path:inset(0 53% 0 0); } }
-@keyframes startup-reveal-right { to { clip-path:inset(0 0 0 0); } }
+@keyframes startup-wordmark-arrive { from { opacity:0; transform:translateY(7px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
 @keyframes startup-draw-axis { to { transform:scaleY(1); } }
 @keyframes startup-caption-arrive { to { opacity:1; transform:translateY(0); } }
 @keyframes startup-brand-settle { to { transform:translateY(-2px); } }
