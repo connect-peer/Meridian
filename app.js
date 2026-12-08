@@ -1938,6 +1938,7 @@ function paintRoleUI() {
 var scheduleMentors = [], scheduleTypes = [], scheduleSlots = [], scheduleSlotsContext = null;
 var selectedScheduleSlotIndex = null;
 var activeChatSession = null, sessionChatPoll = null, sessionChatClock = null, sessionChatSignature = "", sessionChatSignedAt = 0, sessionChatBusy = false;
+var mentorNotesEnsuredPairs = new Set(), mentorNotesEnsurePending = Object.create(null), mentorNotesSaveTimers = new WeakMap();
 function isoTodayIn(timezone) {
   var parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   var values = {}; parts.forEach(function (part) { values[part.type] = part.value; });
@@ -2489,6 +2490,11 @@ async function openSessionChat(sessionId) {
   var isMentor = row.mentor_id === user.id, peer = relationRow(isMentor ? row.learner : row.mentor);
   title.textContent = "Chat with " + (peer.display_name || (isMentor ? "Learner" : "Mentor"));
   subtitle.textContent = "Booked 30-minute session · " + sessionChatTime(row.starts_at) + " (India time)";
+  var notesPanel = document.getElementById("sessionChatPrivateNotes"), notesEditor = document.getElementById("sessionChatPrivateNoteText");
+  notesPanel.hidden = true;
+  notesEditor.value = ""; notesEditor.disabled = true; notesEditor.dataset.learnerId = ""; notesEditor.dataset.noteLoaded = ""; notesEditor.dataset.noteDirty = "";
+  document.getElementById("sessionChatNotesTitle").textContent = "Notes · " + (peer.display_name || "Student");
+  document.getElementById("sessionChatPrivateNoteStatus").textContent = "Notes unlock after the booked chat starts.";
   document.getElementById("sessionChatReportPanel").hidden = true;
   document.getElementById("sessionChatReportForm").reset();
   document.getElementById("sessionChatReportStatus").textContent = "";
@@ -2506,7 +2512,9 @@ async function loadSessionChatMessages() {
   var root = document.getElementById("sessionChatMessages");
   var result = await supabaseClient.from("peer_session_messages").select("id,session_id,sender_id,content,attachment_path,attachment_name,attachment_type,created_at").eq("session_id", activeChatSession.id).order("created_at", { ascending: true }).limit(200);
   if (result.error) { root.innerHTML = '<div class="community-empty">Could not load chat: ' + esc(authErrorText(result.error)) + '</div>'; return; }
-  var rows = result.data || [], signature = rows.map(function (row) { return row.id + ":" + row.created_at; }).join("|");
+  var rows = result.data || [];
+  if (rows.length && activeChatSession && activeChatSession.mentor_id === user.id) await loadMentorNotesIntoChat(activeChatSession);
+  var signature = rows.map(function (row) { return row.id + ":" + row.created_at; }).join("|");
   if (signature === sessionChatSignature && Date.now() - sessionChatSignedAt < 7 * 60 * 1000) return;
   sessionChatSignature = signature; sessionChatSignedAt = Date.now();
   var messages = await Promise.all(rows.map(async function (row) {
@@ -2530,13 +2538,29 @@ async function loadSessionChatMessages() {
   root.scrollTop = root.scrollHeight;
   updateSessionChatComposer();
 }
+async function loadMentorNotesIntoChat(session) {
+  if (!session || !user || session.mentor_id !== user.id || !mentorNotesSessionHasStarted(session)) return;
+  var panel = document.getElementById("sessionChatPrivateNotes"), editor = document.getElementById("sessionChatPrivateNoteText"), status = document.getElementById("sessionChatPrivateNoteStatus");
+  panel.hidden = false;
+  if (editor.dataset.learnerId === session.learner_id && editor.dataset.noteLoaded === "1") return;
+  editor.value = ""; editor.disabled = true; editor.dataset.learnerId = session.learner_id; editor.dataset.noteLoaded = ""; editor.dataset.noteDirty = "";
+  var ensured = await ensureMentorStudentNotesRecord(session);
+  if (!activeChatSession || activeChatSession.id !== session.id) return;
+  if (!ensured) { status.textContent = "Private notes could not be started. Check that the mentor notes database update has been applied."; return; }
+  await loadMentorStudentNoteEditor(editor, status, session.learner_id);
+}
 document.getElementById("sessionChatDialog").addEventListener("close", function () {
   if (sessionChatPoll) clearInterval(sessionChatPoll);
   if (sessionChatClock) clearInterval(sessionChatClock);
+  var noteEditor = document.getElementById("sessionChatPrivateNoteText"), noteStatus = document.getElementById("sessionChatPrivateNoteStatus");
+  saveMentorStudentNoteEditor(noteEditor, noteStatus).finally(function () {
+    noteEditor.value = ""; noteEditor.disabled = true; noteEditor.dataset.learnerId = ""; noteEditor.dataset.noteLoaded = ""; noteEditor.dataset.noteDirty = "";
+    document.getElementById("sessionChatPrivateNotes").hidden = true;
+  });
   sessionChatPoll = null; sessionChatClock = null; activeChatSession = null; sessionChatSignature = "";
 });
-document.getElementById("sessionChatDialog").addEventListener("cancel", function (event) { if (sessionChatBusy) event.preventDefault(); });
-document.getElementById("sessionChatClose").addEventListener("click", function () { document.getElementById("sessionChatDialog").close(); });
+document.getElementById("sessionChatDialog").addEventListener("cancel", function (event) { event.preventDefault(); closeSessionChatSafely(); });
+document.getElementById("sessionChatClose").addEventListener("click", closeSessionChatSafely);
 document.getElementById("sessionChatCancel").addEventListener("click", async function () {
   if (!activeChatSession || !user || sessionChatBusy || !["pending", "confirmed"].includes(activeChatSession.status)) return;
   if (!window.confirm("Cancel this booked session? The chat will become read-only for both people.")) return;
@@ -2629,6 +2653,141 @@ async function loadMeridianFinancialLedger(target, adminView) {
     return '<article class="session-row"><b>' + (adminView ? esc(row.mentor_name || "Meridian Mentor") + ' · ' : '') + '₹' + Number(row.gross_inr).toFixed(2) + ' session</b><p>' + esc(sessionTime(row.starts_at, "Asia/Kolkata")) + ' · Meridian ₹' + Number(row.platform_fee_inr).toFixed(2) + ' · Mentor ₹' + Number(row.mentor_amount_inr).toFixed(2) + '</p><span class="muted">' + esc(statusNames[row.payout_status] || row.payout_status) + '</span></article>';
   }).join("") + '</div><p class="muted">Earnings are recorded for manual settlement. Meridian does not send automatic mentor payouts.</p>';
 }
+function mentorNotesPairKey(mentorId, learnerId) { return mentorId + ":" + learnerId; }
+function mentorNotesSessionHasStarted(session) {
+  return !!session && session.starts_at && new Date(session.starts_at).getTime() <= Date.now() && ["confirmed", "completed", "no_show", "cancelled"].includes(session.status);
+}
+async function ensureMentorStudentNotesRecord(session) {
+  if (!user || !canMentor(user) || !session || session.mentor_id !== user.id || !mentorNotesSessionHasStarted(session) || !supabaseClient) return false;
+  var pairKey = mentorNotesPairKey(user.id, session.learner_id);
+  if (mentorNotesEnsuredPairs.has(pairKey)) return true;
+  if (mentorNotesEnsurePending[pairKey]) return mentorNotesEnsurePending[pairKey];
+  mentorNotesEnsurePending[pairKey] = (async function () {
+    try {
+      var result = await supabaseClient.from("mentor_student_notes").upsert(
+        { mentor_id: user.id, learner_id: session.learner_id, note: "" },
+        { onConflict: "mentor_id,learner_id", ignoreDuplicates: true }
+      );
+      if (!result.error) mentorNotesEnsuredPairs.add(pairKey);
+      return !result.error;
+    } catch (_notesEnsureError) {
+      return false;
+    } finally {
+      delete mentorNotesEnsurePending[pairKey];
+    }
+  })();
+  return mentorNotesEnsurePending[pairKey];
+}
+async function loadMentorStudentNoteEditor(editor, status, learnerId) {
+  if (!editor || !status || !user || !canMentor(user) || !learnerId || !supabaseClient) return false;
+  editor.disabled = true;
+  editor.value = "";
+  editor.dataset.learnerId = learnerId;
+  editor.dataset.noteLoaded = "";
+  status.textContent = "Loading private notes…";
+  var result = await supabaseClient.from("mentor_student_notes").select("note,updated_at").eq("mentor_id", user.id).eq("learner_id", learnerId).maybeSingle();
+  if (result.error) {
+    status.textContent = "Could not load private notes: " + authErrorText(result.error);
+    return false;
+  }
+  editor.value = result.data && result.data.note || "";
+  editor.dataset.noteLoaded = "1";
+  editor.disabled = false;
+  status.textContent = result.data ? "Saved privately · only you can see this" : "Add a note for your next session.";
+  return true;
+}
+async function saveMentorStudentNoteEditor(editor, status) {
+  if (!editor || !status || !editor.dataset.learnerId || editor.dataset.noteLoaded !== "1" || !user || !canMentor(user) || !supabaseClient) return false;
+  var timer = mentorNotesSaveTimers.get(editor);
+  if (timer) { clearTimeout(timer); mentorNotesSaveTimers.delete(editor); }
+  if (editor.dataset.noteDirty !== "1") return true;
+  if (editor._mentorNotesSaving) {
+    editor._mentorNotesSaveAgain = true;
+    return editor._mentorNotesSavePromise;
+  }
+  editor._mentorNotesSaving = true;
+  editor._mentorNotesSavePromise = (async function () {
+    var saved = true;
+    do {
+      editor._mentorNotesSaveAgain = false;
+      var text = editor.value, learnerId = editor.dataset.learnerId, mentorId = user.id;
+      if (text.length > 12000) { status.textContent = "Notes can be up to 12,000 characters."; saved = false; break; }
+      status.textContent = "Saving privately…";
+      var result = await supabaseClient.from("mentor_student_notes").upsert(
+        { mentor_id: mentorId, learner_id: learnerId, note: text },
+        { onConflict: "mentor_id,learner_id" }
+      );
+      if (result.error) { status.textContent = "Could not save private notes: " + authErrorText(result.error); saved = false; break; }
+      if (editor.value !== text) editor._mentorNotesSaveAgain = true;
+      else { editor.dataset.noteDirty = ""; status.textContent = "Saved privately · only you can see this"; }
+    } while (editor._mentorNotesSaveAgain && editor.isConnected);
+    editor._mentorNotesSaving = false;
+    editor._mentorNotesSavePromise = null;
+    return saved;
+  })();
+  return editor._mentorNotesSavePromise;
+}
+function scheduleMentorStudentNoteSave(editor) {
+  var status = document.getElementById(editor.dataset.statusTarget);
+  if (!status || editor.disabled || editor.dataset.noteLoaded !== "1") return;
+  editor.dataset.noteDirty = "1";
+  status.textContent = "Unsaved changes…";
+  var prior = mentorNotesSaveTimers.get(editor);
+  if (prior) clearTimeout(prior);
+  mentorNotesSaveTimers.set(editor, setTimeout(function () { saveMentorStudentNoteEditor(editor, status); }, 700));
+}
+document.addEventListener("input", function (event) {
+  var editor = event.target.closest && event.target.closest("[data-mentor-note-editor]");
+  if (editor) scheduleMentorStudentNoteSave(editor);
+});
+async function openMentorStudentNotesDialog(learnerId, learnerName) {
+  if (!user || !canMentor(user) || !supabaseClient || !learnerId) return;
+  var dialog = document.getElementById("mentorStudentNotesDialog"), editor = document.getElementById("mentorStudentNoteText"), status = document.getElementById("mentorStudentNoteStatus");
+  document.getElementById("mentorStudentNotesTitle").textContent = "Notes · " + (learnerName || "Student");
+  document.getElementById("mentorStudentNotesSubtitle").textContent = "Private notes for your mentoring relationship with " + (learnerName || "this student") + ".";
+  if (!dialog.open) dialog.showModal();
+  await loadMentorStudentNoteEditor(editor, status, learnerId);
+  editor.focus();
+}
+async function closeMentorStudentNotesDialog() {
+  var dialog = document.getElementById("mentorStudentNotesDialog"), editor = document.getElementById("mentorStudentNoteText"), status = document.getElementById("mentorStudentNoteStatus");
+  var saved = await saveMentorStudentNoteEditor(editor, status);
+  if (saved && dialog.open) dialog.close();
+}
+document.getElementById("mentorStudentNotesClose").addEventListener("click", closeMentorStudentNotesDialog);
+document.getElementById("mentorStudentNotesDialog").addEventListener("cancel", function (event) {
+  event.preventDefault();
+  closeMentorStudentNotesDialog();
+});
+document.getElementById("mentorStudentNotesDialog").addEventListener("close", function () {
+  var editor = document.getElementById("mentorStudentNoteText");
+  editor.value = ""; editor.disabled = true; editor.dataset.learnerId = ""; editor.dataset.noteLoaded = ""; editor.dataset.noteDirty = "";
+});
+async function closeSessionChatSafely() {
+  var dialog = document.getElementById("sessionChatDialog"), editor = document.getElementById("sessionChatPrivateNoteText"), status = document.getElementById("sessionChatPrivateNoteStatus");
+  if (sessionChatBusy) return;
+  var saved = editor.dataset.noteDirty === "1" ? await saveMentorStudentNoteEditor(editor, status) : true;
+  if (saved && dialog.open) dialog.close();
+}
+async function loadMentorStudentNotesDashboard() {
+  var root = document.getElementById("mentorStudentNotesList");
+  if (!root || !user || !canMentor(user) || !supabaseClient) return;
+  root.innerHTML = '<p class="muted">Loading your private student notes…</p>';
+  var notes = await supabaseClient.from("mentor_student_notes").select("learner_id,created_at,updated_at").eq("mentor_id", user.id).order("updated_at", { ascending: false }).limit(200);
+  if (notes.error) { root.innerHTML = '<p class="muted">Private notes are unavailable. Apply the mentor notes database update, then refresh.</p>'; return; }
+  var rows = notes.data || [];
+  if (!rows.length) { root.innerHTML = '<p class="muted">A student appears here after a booked chat has started. Your notes stay private to you.</p>'; return; }
+  var learnerIds = Array.from(new Set(rows.map(function (row) { return row.learner_id; })));
+  var profiles = await supabaseClient.from("profiles").select("user_id,display_name,grade").in("user_id", learnerIds);
+  var profileById = Object.create(null);
+  (profiles.data || []).forEach(function (profile) { profileById[profile.user_id] = profile; });
+  root.innerHTML = '<div class="mentor-student-notes-table-wrap"><table class="mentor-student-notes-table"><thead><tr><th scope="col">Student</th><th scope="col">Last updated</th><th scope="col">Notes</th></tr></thead><tbody>' + rows.map(function (row) {
+    var profile = profileById[row.learner_id] || {};
+    var name = profile.display_name || "Student";
+    var grade = profile.grade ? " · Class " + profile.grade : "";
+    return '<tr><td><b>' + esc(name) + '</b><span class="mentor-student-notes-grade">' + esc(grade) + '</span></td><td>' + esc(sessionChatTime(row.updated_at || row.created_at)) + '</td><td><button class="btn ghost" type="button" data-open-mentor-student-notes data-learner-id="' + esc(row.learner_id) + '" data-learner-name="' + esc(name) + '">Open notes</button></td></tr>';
+  }).join("") + '</tbody></table></div>';
+}
 async function drawTutorDashboard() {
   var body = document.getElementById("tutorDashboardBody");
   if (!body) return;
@@ -2667,11 +2826,14 @@ async function drawTutorDashboard() {
   }
   var visibilityLabel = !profile ? "Not set up" : !verification || verification.status !== "verified" ? "Unverified" : profile.is_available ? "Available" : "Paused";
   body.innerHTML = verificationNotice + '<div class="dash-stats"><div class="dash-stat"><b>' + pendingSessions.length + '</b><span>Bookings to review</span></div><div class="dash-stat"><b>' + upcomingSessions.length + '</b><span>Upcoming sessions</span></div><div class="dash-stat"><b>' + visibilityLabel + '</b><span>Profile visibility</span></div></div>' +
-    unavailablePanel + '<section class="box request-box"><div class="dash-heading"><div><b>Booking requests</b><p class="muted">Accept or decline requests for a scheduled learning session.</p></div></div>' + bookingRows + '</section><section class="box request-box"><h2>Earnings ledger</h2><div id="mentorEarningsLedger"><div class="local-loading">Loading earnings…</div></div></section>';
+    unavailablePanel + '<section class="box request-box"><div class="dash-heading"><div><b>Booking requests</b><p class="muted">Accept or decline requests for a scheduled learning session.</p></div></div>' + bookingRows + '</section><section class="box request-box mentor-student-notes-dashboard"><div class="dash-heading"><div><h2>Student notes</h2><p class="muted">Private notes appear after a booked chat has started. Students and other mentors cannot see them.</p></div></div><div id="mentorStudentNotesList"><div class="local-loading">Loading your private notes…</div></div></section><section class="box request-box"><h2>Earnings ledger</h2><div id="mentorEarningsLedger"><div class="local-loading">Loading earnings…</div></div></section>';
+  await loadMentorStudentNotesDashboard();
   await loadMeridianFinancialLedger(document.getElementById("mentorEarningsLedger"), false);
   if (verification && verification.status === "verified") await loadMentorScheduleControls();
 }
 document.getElementById("tutorDashboardBody").addEventListener("click", async function (e) {
+  var notesButton = e.target.closest("[data-open-mentor-student-notes]");
+  if (notesButton) { await openMentorStudentNotesDialog(notesButton.dataset.learnerId, notesButton.dataset.learnerName); return; }
   var sessionAction = e.target.closest("[data-session-action]");
   if (sessionAction) {
     var action = sessionAction.dataset.sessionAction, declineReason = null;

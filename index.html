@@ -2716,6 +2716,35 @@ dialog.session-chat-dialog[open] {
   #chips details.chip-group > summary { min-height:34px; gap:8px; padding-inline:8px; }
   #chips .chip-group .chip { min-height:34px; }
 }
+.session-chat-content { display:grid; grid-template-columns:minmax(0,1fr) 320px; flex:1 1 auto; min-height:0; }
+.session-chat-content .session-chat-messages { grid-column:1; min-height:0; max-height:none; }
+.mentor-student-notes-panel { grid-column:2; display:flex; min-width:0; min-height:0; flex-direction:column; gap:12px; padding:18px; border-left:1px solid var(--line); background:var(--surface); }
+.mentor-student-notes-panel[hidden] { display:none !important; }
+.mentor-student-notes-panel .visually-hidden,.mentor-student-notes-dialog-shell .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+.mentor-student-notes-heading h3 { margin:5px 0 6px; font-size:19px; }
+.mentor-student-notes-heading p,.mentor-student-notes-private-copy { margin:0; color:var(--muted); font-size:12px; line-height:1.5; }
+.mentor-student-notes-panel textarea,.mentor-student-notes-dialog textarea { display:block; width:100%; min-height:150px; flex:1 1 auto; resize:vertical; border:1px solid var(--line); border-radius:0; background:#101010; color:var(--ink); padding:12px; font:500 14px/1.55 Inter,Arial,sans-serif; }
+.mentor-student-notes-status { min-height:18px; margin:0; color:var(--muted); font-size:11px; line-height:1.45; }
+.mentor-student-notes-dialog { width:min(620px,calc(100vw - 24px)); max-width:620px; padding:0; border:1px solid var(--brand); border-radius:0; background:var(--bg); color:var(--ink); }
+.mentor-student-notes-dialog::backdrop { background:rgba(0,0,0,.78); }
+.mentor-student-notes-dialog-shell { display:flex; flex-direction:column; gap:14px; padding:22px; }
+.mentor-student-notes-dialog header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.mentor-student-notes-dialog header h2 { margin:5px 0; }
+.mentor-student-notes-dialog header p { margin:0; color:var(--muted); }
+.mentor-student-notes-dialog textarea { min-height:260px; flex:none; }
+.mentor-student-notes-table { width:100%; border-collapse:collapse; text-align:left; }
+.mentor-student-notes-table th,.mentor-student-notes-table td { padding:12px 10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.mentor-student-notes-table th { color:var(--muted); font:11px "Space Mono",monospace; letter-spacing:.06em; text-transform:uppercase; }
+.mentor-student-notes-table td:last-child { text-align:right; }
+.mentor-student-notes-table .btn { min-height:38px; padding:8px 12px; }
+@media(max-width:760px) {
+  .session-chat-content { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(190px,1fr) auto; }
+  .session-chat-content .session-chat-messages { grid-column:1; grid-row:1; }
+  .mentor-student-notes-panel { grid-column:1; grid-row:2; max-height:34dvh; padding:12px; border-top:1px solid var(--line); border-left:0; }
+  .mentor-student-notes-panel textarea { min-height:92px; }
+  .mentor-student-notes-table th,.mentor-student-notes-table td { padding:9px 6px; font-size:12px; }
+  .mentor-student-notes-dialog-shell { padding:16px; }
+}
 </style>
     <link rel="stylesheet" href="assets/meridian-motion.css?v=20261208-reading-progress">
     <link rel="stylesheet" href="assets/threeui-predictive-arc/threeui-predictive-arc.css?v=20261207-gold-radar">
@@ -3074,8 +3103,25 @@ dialog.session-chat-dialog[open] {
           </form>
         </section>
         <p class="session-chat-state" id="sessionChatState" role="status"></p>
-        <div class="session-chat-messages" id="sessionChatMessages" aria-live="polite"><div class="community-empty">Loading messages…</div></div>
+        <div class="session-chat-content">
+          <div class="session-chat-messages" id="sessionChatMessages" aria-live="polite"><div class="community-empty">Loading messages…</div></div>
+          <aside class="mentor-student-notes-panel" id="sessionChatPrivateNotes" hidden aria-label="Private student notes">
+            <div class="mentor-student-notes-heading"><span class="community-kicker">PRIVATE TO YOU</span><h3 id="sessionChatNotesTitle">Student notes</h3><p>Only you can see this. These notes will be here for your next booking.</p></div>
+            <label class="visually-hidden" for="sessionChatPrivateNoteText">Private notes for this student</label>
+            <textarea id="sessionChatPrivateNoteText" maxlength="12000" data-mentor-note-editor data-status-target="sessionChatPrivateNoteStatus" placeholder="Learning goals, what helps, and what to follow up on…" disabled></textarea>
+            <p class="mentor-student-notes-status" id="sessionChatPrivateNoteStatus" role="status" aria-live="polite">Notes unlock after the booked chat starts.</p>
+          </aside>
+        </div>
         <form class="session-chat-form" id="sessionChatForm"><textarea id="sessionChatText" maxlength="2000" placeholder="Message about the study topic…" aria-label="Write a message"></textarea><div class="session-chat-tools"><input id="sessionChatFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-label="Attach a study file"><button class="btn" id="sessionChatSend" type="submit">Send</button></div><p class="session-chat-status" id="sessionChatStatus" role="status"></p><p class="muted" style="font-size:12px;margin:4px 0 0">JPG, PNG, WebP, or PDF · up to 10 MB.</p></form>
+      </div>
+    </dialog>
+    <dialog id="mentorStudentNotesDialog" class="mentor-student-notes-dialog" aria-labelledby="mentorStudentNotesTitle">
+      <div class="mentor-student-notes-dialog-shell">
+        <header><div><span class="community-kicker">PRIVATE TO YOU</span><h2 id="mentorStudentNotesTitle">Student notes</h2><p id="mentorStudentNotesSubtitle"></p></div><button class="session-chat-close" id="mentorStudentNotesClose" type="button" aria-label="Save and close notes">×</button></header>
+        <p class="mentor-student-notes-private-copy">Only you can see these notes. They are not part of the chat or the student’s profile.</p>
+        <label class="visually-hidden" for="mentorStudentNoteText">Private notes for this student</label>
+        <textarea id="mentorStudentNoteText" maxlength="12000" data-mentor-note-editor data-status-target="mentorStudentNoteStatus" placeholder="Learning goals, what helps, and what to follow up on…" disabled></textarea>
+        <p class="mentor-student-notes-status" id="mentorStudentNoteStatus" role="status" aria-live="polite"></p>
       </div>
     </dialog>
     <dialog id="meridianVideoDialog" class="meridian-video-dialog" aria-label="Meridian Bearings video call">
@@ -3116,7 +3162,7 @@ dialog.session-chat-dialog[open] {
     <script src="supabase-config.js"></script>
     <script src="assets/mentor-orbit.js?v=20261208-butter-yellow"></script>
     <script src="assets/meridian-top-dock.js?v=20261206-glidingnav"></script>
-    <script src="app.js?v=20261208-gold-route-wipe"></script>
+    <script src="app.js?v=20261208-mentor-student-notes"></script>
     <script type="module" src="assets/threeui-predictive-arc/threeui-predictive-arc.js?v=20261207-gold-radar"></script>
     <script src="assets/meridian-scroll-loader.js?v=20261208-live-scroll-progress" defer></script>
     <script src="assets/meridian-motion.js?v=20261208-gsap-story" defer></script>
