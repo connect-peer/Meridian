@@ -52,18 +52,18 @@
   }
   function drawTile(ctx, mentor, index) {
     var lightTheme = document.documentElement.dataset.theme === "light";
-    var tileBackground = lightTheme ? "#FFFEFA" : "#111110";
-    var borderColor = lightTheme ? "rgba(255,233,74,.95)" : "rgba(255,233,74,.72)";
+    var tileBackground = lightTheme ? "#FFE94A" : "#111110";
+    var borderColor = lightTheme ? "#171715" : "rgba(255,233,74,.72)";
     var primaryText = lightTheme ? "#171715" : "#F4F1E8";
-    var secondaryText = lightTheme ? "#625F57" : "#C8C4BA";
+    var secondaryText = lightTheme ? "#34320F" : "#C8C4BA";
     var x = (index % COLS) * TILE_W, y = Math.floor(index / COLS) * TILE_H;
     ctx.save(); ctx.translate(x, y);
     ctx.clearRect(0, 0, TILE_W, TILE_H);
     drawRounded(ctx, 9, 9, TILE_W - 18, TILE_H - 18, 13);
     ctx.fillStyle = tileBackground; ctx.fill();
     ctx.strokeStyle = borderColor; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = "#FFE94A"; ctx.fillRect(25, 26, 4, 42);
-    ctx.fillStyle = lightTheme ? "#705900" : "#FFE94A"; ctx.font = "600 17px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.fillStyle = lightTheme ? "#171715" : "#FFE94A"; ctx.fillRect(25, 26, 4, 42);
+    ctx.fillStyle = lightTheme ? "#171715" : "#FFE94A"; ctx.font = "600 17px ui-monospace, SFMono-Regular, Consolas, monospace";
     ctx.fillText("VERIFIED MERIDIAN MENTOR", 44, 49, 305);
     ctx.beginPath(); ctx.arc(340, 43, 22, 0, Math.PI * 2); ctx.fillStyle = "#FFE94A"; ctx.fill();
     ctx.fillStyle = "#111"; ctx.font = "700 18px system-ui, sans-serif"; ctx.textAlign = "center";
@@ -71,7 +71,7 @@
     ctx.fillStyle = primaryText; ctx.font = "700 30px system-ui, sans-serif";
     var name = typeof publicName === "function" ? publicName(mentor.n) : String(mentor.n || "Meridian Mentor");
     ctx.fillText(name, 28, 116, 326);
-    ctx.fillStyle = lightTheme ? "#705900" : "#FFE94A"; ctx.font = "600 18px system-ui, sans-serif";
+    ctx.fillStyle = lightTheme ? "#171715" : "#FFE94A"; ctx.font = "600 18px system-ui, sans-serif";
     var grade = String(mentor.g || "Meridian Mentor").replace(/^Learner\s*[·/]\s*/i, "");
     ctx.fillText(grade, 28, 153, 328);
     ctx.fillStyle = secondaryText; ctx.font = "500 17px system-ui, sans-serif";

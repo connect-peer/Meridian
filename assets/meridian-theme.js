@@ -17,7 +17,7 @@
     var resolved = choice === "system" ? (media && media.matches ? "dark" : "light") : choice;
     root.dataset.themePreference = choice;
     root.dataset.theme = resolved;
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0B0B0C" : "#F4F2EA");
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0B0B0C" : "#FFE94A");
     document.dispatchEvent(new CustomEvent("meridian-themechange", { detail: { theme: resolved, preference: choice } }));
     document.querySelectorAll("[data-theme-choice]").forEach(function (input) {
       input.checked = input.value === choice;
