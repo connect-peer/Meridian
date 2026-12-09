@@ -1,5 +1,34 @@
 # Changelog
 
+## [3.2.0](https://github.com/connect-peer/Meridian/compare/v3.1.0...v3.2.0) (2026-12-09)
+
+
+### Features
+
+* add light theme preferences ([9109744](https://github.com/connect-peer/Meridian/commit/9109744214bd82ef6628ded78aff7af98c32a853))
+* add personal journey tracker ([9639563](https://github.com/connect-peer/Meridian/commit/9639563669320dac2549c57d9036006320e36919))
+* add private mentor student notes ([5097603](https://github.com/connect-peer/Meridian/commit/50976035fd9f6bd47a295895b9cbf67974ff4ae5))
+* add seamless page transitions ([f485ea8](https://github.com/connect-peer/Meridian/commit/f485ea8ab37ddaa32b6d1cef8730675769746eaa))
+* **motion:** add pointer-driven liquid warp ([8a44b90](https://github.com/connect-peer/Meridian/commit/8a44b90c173d1fe1c5b62916d114aa413ed7f228))
+* streamline chat message composer ([7b2e199](https://github.com/connect-peer/Meridian/commit/7b2e199b83f2341edb6cb8661131db797360195d))
+* turn scrolling into a guided story ([b3d717e](https://github.com/connect-peer/Meridian/commit/b3d717e1974b13442e9945cbacc653a62652a3de))
+* use bold yellow light theme ([cdb40d2](https://github.com/connect-peer/Meridian/commit/cdb40d22d2de6b367fc5be71afb93a42878e6574))
+
+
+### Bug Fixes
+
+* bring landing hero into first view ([72bc4a0](https://github.com/connect-peer/Meridian/commit/72bc4a0a71800ad15fbaf7476418dea92454eb21))
+* complete light theme contrast ([aac7703](https://github.com/connect-peer/Meridian/commit/aac77034c68f6e392b06fc1199dacb34e6f40e86))
+* keep loader wordmark whole ([8f239ba](https://github.com/connect-peer/Meridian/commit/8f239ba6a04a2d0775a1cb8d5622536fd509d6a1))
+* keep scroll progress live ([7169db5](https://github.com/connect-peer/Meridian/commit/7169db56bf20ee1ad7e82cb2c0d6bd7d0e461e84))
+* keep story content visible on tablet ([d7d382d](https://github.com/connect-peer/Meridian/commit/d7d382db99f7746fad5925321bc493b8841f1030))
+* let signed-out startup animation finish ([820bb9f](https://github.com/connect-peer/Meridian/commit/820bb9f50b148f453c286c185882c7b5cda920ab))
+* remove from mobile ([9939ea2](https://github.com/connect-peer/Meridian/commit/9939ea2c026c4775c06a5d6a4a51d38d57475a01))
+* remove light theme ([5b85973](https://github.com/connect-peer/Meridian/commit/5b85973634cf43cb66ab4460dbb99c327c000e1c))
+* remove warp ([30781b7](https://github.com/connect-peer/Meridian/commit/30781b79e4b5d92b3e8f78c206d872287cfc38ac))
+* restore contrast in yellow light theme ([18b97d5](https://github.com/connect-peer/Meridian/commit/18b97d5238464fa7e14533a2bd6c873b6a9d6f69))
+* use bright yellow in light theme ([024bfd7](https://github.com/connect-peer/Meridian/commit/024bfd7c8ba891d11197977ed27003e46a8b07d5))
+
 ## [3.1.0](https://github.com/connect-peer/Meridian/compare/v3.0.0...v3.1.0) (2026-12-07)
 
 
