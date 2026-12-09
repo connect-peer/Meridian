@@ -511,18 +511,46 @@ async function loadProfileSocial(tutor) {
   var following = !!(user && user.id !== tutor.user_id && results[2] && results[2].data);
   target.innerHTML = '<span><b>' + (results[0].count || 0) + '</b> followers</span><span><b>' + (results[1].count || 0) + '</b> following</span>' + (user && user.id !== tutor.user_id ? '<button type="button" class="btn ghost" data-follow-profile data-following="' + following + '">' + (following ? 'Following' : 'Follow') + '</button>' : '');
 }
+async function optimizeMeridianImage(file, maxDimension) {
+  if (!file || !/^image\/(jpeg|png|webp)$/i.test(file.type) || typeof window.createImageBitmap !== "function") return file;
+  var bitmap;
+  try { bitmap = await window.createImageBitmap(file); } catch (_imageDecodeError) { return file; }
+  var longest = Math.max(bitmap.width, bitmap.height), needsResize = longest > maxDimension, needsCompression = file.size > 600 * 1024;
+  if (!needsResize && !needsCompression) { bitmap.close(); return file; }
+  var ratio = Math.min(1, maxDimension / longest), width = Math.max(1, Math.round(bitmap.width * ratio)), height = Math.max(1, Math.round(bitmap.height * ratio));
+  var canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height;
+  var context = canvas.getContext("2d", { alpha: true });
+  if (!context) { bitmap.close(); return file; }
+  context.drawImage(bitmap, 0, 0, width, height); bitmap.close();
+  var blob;
+  try { blob = await new Promise(function (resolve) { canvas.toBlob(resolve, "image/webp", 0.88); }); } catch (_imageEncodeError) { return file; }
+  canvas.width = 1; canvas.height = 1;
+  if (!blob || blob.size >= file.size) return file;
+  var baseName = file.name.replace(/\.[^.]+$/, "") || "meridian-image";
+  return new File([blob], baseName + ".webp", { type: "image/webp", lastModified: file.lastModified || Date.now() });
+}
+function profileMediaPathFromUrl(url) {
+  try {
+    var pathname = new URL(url).pathname, marker = "/storage/v1/object/public/profile-media/", index = pathname.indexOf(marker);
+    return index < 0 ? "" : decodeURIComponent(pathname.slice(index + marker.length));
+  } catch (_invalidProfileMediaUrl) { return ""; }
+}
 async function uploadProfileImage(file, kind) {
   if (!user || !supabaseClient) return;
   var allowed = ["image/jpeg", "image/png", "image/webp"];
   if (allowed.indexOf(file.type) < 0 || file.size > 5 * 1024 * 1024) { window.alert("Choose a JPG, PNG, or WebP image under 5 MB."); return; }
-  var ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  var previousUrl = kind === "avatar" ? user.avatarUrl : user.bannerUrl;
+  var optimizedFile = await optimizeMeridianImage(file, kind === "avatar" ? 1200 : 2000);
+  var ext = optimizedFile.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "webp";
   var path = user.id + "/" + kind + "-" + Date.now() + "." + ext;
-  var upload = await supabaseClient.storage.from("profile-media").upload(path, file, { contentType: file.type, upsert: false });
+  var upload = await supabaseClient.storage.from("profile-media").upload(path, optimizedFile, { contentType: optimizedFile.type, upsert: false });
   if (upload.error) { window.alert(authErrorText(upload.error) + " — run the Meridian profile media migration first."); return; }
   var url = supabaseClient.storage.from("profile-media").getPublicUrl(path).data.publicUrl;
   var field = kind === "avatar" ? "avatar_url" : "profile_banner_url";
   var update = await supabaseClient.from("profiles").update({ [field]: url }).eq("id", user.id);
   if (update.error) { await supabaseClient.storage.from("profile-media").remove([path]); window.alert(authErrorText(update.error)); return; }
+  var previousPath = profileMediaPathFromUrl(previousUrl);
+  if (previousPath && previousPath !== path) await supabaseClient.storage.from("profile-media").remove([previousPath]);
   if (kind === "avatar") user.avatarUrl = url; else user.bannerUrl = url;
   if (activeTutorProfile && activeTutorProfile.user_id === user.id) {
     if (kind === "avatar") activeTutorProfile.avatarUrl = url; else activeTutorProfile.bannerUrl = url;
@@ -2586,7 +2614,7 @@ document.getElementById("sessionChatText").addEventListener("keydown", function 
 });
 document.getElementById("sessionChatFile").addEventListener("change", function () {
   var fileName = document.getElementById("sessionChatFileName"), file = this.files && this.files[0];
-  fileName.textContent = file ? file.name : "JPG, PNG, WebP, or PDF · up to 10 MB";
+  fileName.textContent = file ? file.name : "Photos optimized before upload · files up to 10 MB";
   fileName.title = file ? file.name : "";
 });
 document.getElementById("sessionChatCancel").addEventListener("click", async function () {
@@ -2613,17 +2641,18 @@ document.getElementById("sessionChatForm").addEventListener("submit", async func
   var allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
   if (file && (!allowed.includes(file.type) || file.size > 10 * 1024 * 1024)) { status.textContent = "Choose a JPG, PNG, WebP, or PDF up to 10 MB."; return; }
   sessionChatBusy = true; updateSessionChatComposer(); status.textContent = "Sending…";
-  var path = null, uploadError = null;
+  var path = null, uploadError = null, uploadFile = file;
   try {
     if (file) {
-      var safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-140) || "study-file";
+      if (file.type.indexOf("image/") === 0) { status.textContent = "Optimizing image…"; uploadFile = await optimizeMeridianImage(file, 1800); }
+      var safeName = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-140) || "study-file";
       path = sendingSession.id + "/" + user.id + "/" + Date.now() + "_" + safeName;
-      var uploaded = await supabaseClient.storage.from("session-chat-files").upload(path, file, { contentType: file.type, upsert: false });
+      var uploaded = await supabaseClient.storage.from("session-chat-files").upload(path, uploadFile, { contentType: uploadFile.type, upsert: false });
       if (uploaded.error) throw uploaded.error;
     }
-    var inserted = await supabaseClient.from("peer_session_messages").insert({ session_id: sendingSession.id, sender_id: user.id, content: body, attachment_path: path, attachment_name: file ? file.name.slice(0, 180) : null, attachment_type: file ? file.type : null });
+    var inserted = await supabaseClient.from("peer_session_messages").insert({ session_id: sendingSession.id, sender_id: user.id, content: body, attachment_path: path, attachment_name: file ? uploadFile.name.slice(0, 180) : null, attachment_type: file ? uploadFile.type : null });
     if (inserted.error) throw inserted.error;
-    text.value = ""; picker.value = ""; document.getElementById("sessionChatFileName").textContent = "JPG, PNG, WebP, or PDF · up to 10 MB"; document.getElementById("sessionChatFileName").title = ""; status.textContent = "Sent."; if (activeChatSession && activeChatSession.id === sendingSession.id) { sessionChatSignature = ""; await loadSessionChatMessages(); }
+    text.value = ""; picker.value = ""; document.getElementById("sessionChatFileName").textContent = "Photos optimized before upload · files up to 10 MB"; document.getElementById("sessionChatFileName").title = ""; status.textContent = "Sent."; if (activeChatSession && activeChatSession.id === sendingSession.id) { sessionChatSignature = ""; await loadSessionChatMessages(); }
   } catch (error) {
     uploadError = error;
     if (path) await supabaseClient.storage.from("session-chat-files").remove([path]);
@@ -3231,9 +3260,11 @@ document.getElementById("publishSocialPost").addEventListener("click", async fun
   button.disabled = true; button.textContent = "Posting…"; message.textContent = "";
   var mediaUrl = null, mediaPath = null;
   if (socialMediaFile) {
-    var ext = socialMediaFile.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+    var uploadMediaFile = socialMediaFile;
+    if (type === "image") { message.textContent = "Optimizing photo…"; uploadMediaFile = await optimizeMeridianImage(socialMediaFile, 1800); }
+    var ext = uploadMediaFile.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
     mediaPath = user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
-    var upload = await supabaseClient.storage.from("post-media").upload(mediaPath, socialMediaFile, { contentType: socialMediaFile.type, upsert: false });
+    var upload = await supabaseClient.storage.from("post-media").upload(mediaPath, uploadMediaFile, { contentType: uploadMediaFile.type, upsert: false });
     if (upload.error) { message.textContent = authErrorText(upload.error) + " — run the post-media SQL setup."; button.disabled = false; button.textContent = "Post"; return; }
     mediaUrl = mediaPath;
   }
