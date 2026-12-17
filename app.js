@@ -892,7 +892,7 @@ async function syncAuthUser(authUser) {
         authUser.user_metadata.full_name ||
         authUser.user_metadata.name)) ||
     (authUser.email ? authUser.email.split("@")[0] : "Learner");
-  var profileResult = null, locationResult = null, guidanceResult = null, safetyResult = null, privateProfileResult = null;
+  var profileResult = null, locationResult = null, guidanceResult = null, safetyResult = null, privateProfileResult = null, verificationResult = null;
   if (supabaseClient) {
     [profileResult, locationResult, guidanceResult, safetyResult, privateProfileResult] = await Promise.all([
       supabaseClient.from("profiles")
@@ -910,6 +910,10 @@ async function syncAuthUser(authUser) {
         .select("date_of_birth").eq("user_id", authUser.id).maybeSingle(),
     ]);
     if (!profileResult.error && profileResult.data && profileResult.data.display_name) name = profileResult.data.display_name;
+    if (!profileResult.error && profileResult.data && canMentor(profileResult.data)) {
+      verificationResult = await supabaseClient.from("tutor_verification_requests")
+        .select("id, status").eq("user_id", authUser.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+    }
   }
   if (profileResult && profileResult.error) {
     showProfileLoadError(profileResult.error);
@@ -942,6 +946,7 @@ async function syncAuthUser(authUser) {
     location: locationResult && !locationResult.error ? locationResult.data : null,
     guidance: guidanceResult && !guidanceResult.error ? guidanceResult.data : null,
     safety: safetyResult && !safetyResult.error ? safetyResult.data : null,
+    mentorVerificationSubmitted: !!(verificationResult && !verificationResult.error && verificationResult.data),
     privateProfile: privateProfileResult && !privateProfileResult.error ? privateProfileResult.data : null,
     safetySchemaAvailable: !!(safetyResult && !safetyResult.error),
   };
@@ -977,7 +982,7 @@ function missingProfileLocation(location) {
   });
 }
 function profileNeedsSetup(account) {
-  return !!account && (!account.role || !account.grade || missingProfileLocation(account.location) || (canLearn(account) && !account.guidance) || (account.safetySchemaAvailable && !account.safety));
+  return !!account && (!account.role || !account.grade || missingProfileLocation(account.location) || (canLearn(account) && !account.guidance) || (account.safetySchemaAvailable && (!account.safety || !account.safety.guardian_consent_verified_at)) || (canMentor(account) && !account.mentorVerificationSubmitted));
 }
 
 function showProfileLoadError(error) {
@@ -1403,6 +1408,48 @@ function createMeridianStepper(options) {
   render("next");
   return { render: render };
 }
+async function uploadOnboardingMentorDocuments(schoolId, receipt, errorEl, button) {
+  var allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+  if ([schoolId, receipt].some(function (file) { return !file || file.size > 5 * 1024 * 1024 || allowed.indexOf(file.type) < 0; })) {
+    errorEl.textContent = "Each file must be a JPG, PNG, WebP, or PDF no larger than 5 MB.";
+    return false;
+  }
+  if (!window.crypto || !window.crypto.randomUUID) { errorEl.textContent = "Update your browser before submitting verification."; return false; }
+  var buttonLabel = button ? button.textContent : "Review profile";
+  if (button) { button.disabled = true; button.textContent = "Uploading privately…"; }
+  errorEl.textContent = "";
+  var requestId = window.crypto.randomUUID(), uploaded = [];
+  var request = await supabaseClient.from("tutor_verification_requests").insert({ id: requestId, user_id: user.id, status: "pending" }).select("id").single();
+  if (request.error) {
+    errorEl.textContent = authErrorText(request.error);
+    if (button) { button.disabled = false; button.textContent = buttonLabel; }
+    return false;
+  }
+  var inputs = [{ file: schoolId, type: "school_id" }, { file: receipt, type: "fee_receipt" }];
+  for (var i = 0; i < inputs.length; i++) {
+    var safeName = inputs[i].file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || "document";
+    var path = user.id + "/" + requestId + "/" + inputs[i].type + "-" + safeName;
+    var uploadedFile = await supabaseClient.storage.from("tutor-verification").upload(path, inputs[i].file, { contentType: inputs[i].file.type, upsert: false });
+    if (uploadedFile.error) {
+      if (uploaded.length) await supabaseClient.storage.from("tutor-verification").remove(uploaded.map(function (item) { return item.path; }));
+      await supabaseClient.from("tutor_verification_requests").delete().eq("id", requestId).eq("user_id", user.id);
+      errorEl.textContent = authErrorText(uploadedFile.error);
+      if (button) { button.disabled = false; button.textContent = buttonLabel; }
+      return false;
+    }
+    uploaded.push({ path: path, type: inputs[i].type });
+  }
+  var metadata = await supabaseClient.from("tutor_verification_documents").insert(uploaded.map(function (item) { return { request_id: requestId, document_type: item.type, storage_path: item.path }; }));
+  if (metadata.error) {
+    await supabaseClient.from("tutor_verification_requests").delete().eq("id", requestId).eq("user_id", user.id);
+    await supabaseClient.storage.from("tutor-verification").remove(uploaded.map(function (item) { return item.path; }));
+    errorEl.textContent = authErrorText(metadata.error);
+    if (button) { button.disabled = false; button.textContent = buttonLabel; }
+    return false;
+  }
+  if (button) { button.disabled = false; button.textContent = buttonLabel; }
+  return true;
+}
 function openOnboarding(changeRole) {
   if (!user || !supabaseClient || onboardingOpen) return;
   var setupRequired = profileNeedsSetup(user);
@@ -1415,11 +1462,13 @@ function openOnboarding(changeRole) {
   var savedGuidance = user.guidance || {};
   var savedSafety = user.safety || {};
   var savedPrivateProfile = user.privateProfile || {};
+  var mentorVerificationSubmitted = !!user.mentorVerificationSubmitted;
   var rolePicker = '<fieldset class="role-options"><legend>How do you want to use Meridian?</legend><button type="button" class="role-option' + (selectedRole === "learner" || selectedRole === "student" ? " selected" : "") + '" data-role="learner" aria-pressed="' + (selectedRole === "learner" || selectedRole === "student") + '"><strong>Learner</strong><span>Find a Meridian Mentor, ask questions, and get guidance.</span></button><button type="button" class="role-option' + (selectedRole === "mentor" || selectedRole === "tutor" ? " selected" : "") + '" data-role="mentor" aria-pressed="' + (selectedRole === "mentor" || selectedRole === "tutor") + '"><strong>Meridian Mentor</strong><span>Share what you know and guide learners in lower classes.</span></button><button type="button" class="role-option' + (selectedRole === "both" ? " selected" : "") + '" data-role="both" aria-pressed="' + (selectedRole === "both") + '"><strong>Both</strong><span>Get guidance from mentors and guide learners in lower classes.</span></button></fieldset>';
   var gradeOptions = [8, 9, 10, 11, 12].map(function (grade) { return '<option value="' + grade + '"' + (Number(user.grade) === grade ? " selected" : "") + '>Class ' + grade + '</option>'; }).join("");
   var goalOptions = learnerGoalDecisionChoices.map(function (item) { return '<label class="profile-goal-choice"><input type="radio" name="learnerGoalDecision" value="' + esc(item[0]) + '"' + (savedGuidance.goal_decision === item[0] ? ' checked' : '') + ' required><span>' + esc(item[1]) + '</span></label>'; }).join("");
   var boardOptions = learnerBoardChoices.map(function (item) { return '<option value="' + esc(item) + '"' + (savedGuidance.board === item ? ' selected' : '') + '>' + esc(item) + '</option>'; }).join("");
   var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">Profile and guardian consent</h1><label for="profileDob">Date of birth <span class="muted">(optional, private)</span></label><input id="profileDob" type="date" autocomplete="bday" value="' + esc(savedPrivateProfile.date_of_birth || '') + '"><p class="profile-step-hint">Your date of birth is stored only in your private profile. It is not used for matching, bookings, or mentor clearance.</p><p class="profile-step-hint">Meridian emails your parent or guardian a secure confirmation link. They must approve before you can review your profile, post, chat, or book.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" required value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="off" maxlength="254" required placeholder="Parent or guardian email" value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"><p class="profile-step-hint">Enter your parent or guardian’s email, not your own sign-in email. We’ll send them an approval link. You can review your profile only after they approve.</p></section>' : '';
+  var mentorVerificationPanel = '<section class="profile-step-panel" data-step-panel="mentorVerification"><h1 tabindex="-1">Verify your mentor application</h1><p class="profile-step-hint">Upload your school ID and fee receipt. A trusted Meridian reviewer checks them before your mentor profile is listed. These files stay private and are removed after review.</p><div class="verify-doc-fields"><label>School ID card<input id="onboardingSchoolId" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label><label>Fee receipt<input id="onboardingFeeReceipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label></div><p class="note">Each file must be JPG, PNG, WebP, or PDF and no larger than 5 MB. Upload only your own current school ID and fee receipt.</p></section>';
   dbody.innerHTML = '<div class="profile-stepper" id="profileStepper">' +
     '<button class="profile-step-close" id="cancelProfile" type="button" aria-label="Close profile setup"' + (setupRequired ? ' hidden' : '') + '>×</button>' +
     '<div class="profile-step-main"><div class="profile-step-top"><span class="profile-step-counter" data-step-counter></span><div class="profile-step-segments" data-step-segments role="progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" data-step-progress></div></div>' +
@@ -1429,11 +1478,12 @@ function openOnboarding(changeRole) {
     '<div id="learnerGoalFields" class="learner-goal-fields"><section class="profile-step-panel" data-step-panel="goal" hidden><h1 tabindex="-1">What do you want help with?</h1><p class="profile-step-hint">Choose the main thing you want guidance on. You can change it later.</p><fieldset class="profile-goal-choices"><legend>Your guidance goal</legend><div class="profile-goal-choice-grid">' + goalOptions + '</div></fieldset><label class="profile-other-answer" id="learnerGoalOtherWrap"' + (savedGuidance.goal_decision === "other" ? '' : ' hidden') + '><span>What would you like help with?</span><input id="learnerGoalOther" maxlength="80" value="' + esc(savedGuidance.goal_decision === "other" ? savedGuidance.target_exam || '' : '') + '" placeholder="Describe your goal"></label><label for="learnerTargetExam">Target exam <span class="muted">(optional)</span></label><input id="learnerTargetExam" maxlength="80" value="' + esc(savedGuidance.goal_decision === "other" ? '' : savedGuidance.target_exam || '') + '" placeholder="For example, JEE Main or NEET"></section>' +
     '<section class="profile-step-panel" data-step-panel="subjects" hidden><h1 tabindex="-1">Pick up to 3 subjects or skills</h1><p class="profile-step-hint">Choose up to three areas where you would like guidance.</p>' + learnerGoalCheckboxGroup("learnerHelpSubjects", "Subjects you want help with", learnerHelpSubjects, savedGuidance.help_subjects, 3) + '</section>' +
     '<section class="profile-step-panel" data-step-panel="board" hidden><h1 tabindex="-1">Language and board</h1><p class="profile-step-hint">This helps us find someone who explains things in a way that works for you.</p><label for="learnerBoard">Your board</label><select id="learnerBoard" class="profile-class-options" size="5" required><option value="">Choose your board</option>' + boardOptions + '</select>' + learnerGoalCheckboxGroup("learnerLanguages", "Languages you prefer", learnerLanguageChoices, savedGuidance.preferred_languages) + '</section></div>' +
-    '<section class="profile-step-panel" data-step-panel="location" hidden><h1 tabindex="-1">Where are you?</h1><p class="profile-step-hint">City, state, school, and country are required by the current profile setup.</p><label for="profileCity">City</label><input id="profileCity" maxlength="100" autocomplete="address-level2" value="' + esc(savedLocation.city || "") + '"><label for="profileState">State</label><input id="profileState" maxlength="100" autocomplete="address-level1" value="' + esc(savedLocation.state || "") + '"><label for="profileSchool">School (required)</label><input id="profileSchool" maxlength="180" autocomplete="organization" value="' + esc(savedLocation.school || "") + '" placeholder="Your school name"><small class="profile-step-hint">Used for matching. Your school may appear on mentor profiles.</small><label for="profileCountry">Country</label><input id="profileCountry" maxlength="100" autocomplete="country-name" value="' + esc(savedLocation.country || "") + '"><label for="learnerCityTier">City type <span class="muted">(optional)</span></label><select id="learnerCityTier"><option value="">Prefer not to say</option><option value="tier_1"' + (savedGuidance.city_tier === "tier_1" ? ' selected' : '') + '>Tier 1</option><option value="tier_2"' + (savedGuidance.city_tier === "tier_2" ? ' selected' : '') + '>Tier 2</option><option value="tier_3"' + (savedGuidance.city_tier === "tier_3" ? ' selected' : '') + '>Tier 3</option><option value="other"' + (savedGuidance.city_tier === "other" ? ' selected' : '') + '>Other / not sure</option></select></section>' + safetyPanel +
+    '<section class="profile-step-panel" data-step-panel="location" hidden><h1 tabindex="-1">Where are you?</h1><p class="profile-step-hint">City, state, school, and country are required by the current profile setup.</p><label for="profileCity">City</label><input id="profileCity" maxlength="100" autocomplete="address-level2" value="' + esc(savedLocation.city || "") + '"><label for="profileState">State</label><input id="profileState" maxlength="100" autocomplete="address-level1" value="' + esc(savedLocation.state || "") + '"><label for="profileSchool">School (required)</label><input id="profileSchool" maxlength="180" autocomplete="organization" value="' + esc(savedLocation.school || "") + '" placeholder="Your school name"><small class="profile-step-hint">Used for matching. Your school may appear on mentor profiles.</small><label for="profileCountry">Country</label><input id="profileCountry" maxlength="100" autocomplete="country-name" value="' + esc(savedLocation.country || "") + '"><label for="learnerCityTier">City type <span class="muted">(optional)</span></label><select id="learnerCityTier"><option value="">Prefer not to say</option><option value="tier_1"' + (savedGuidance.city_tier === "tier_1" ? ' selected' : '') + '>Tier 1</option><option value="tier_2"' + (savedGuidance.city_tier === "tier_2" ? ' selected' : '') + '>Tier 2</option><option value="tier_3"' + (savedGuidance.city_tier === "tier_3" ? ' selected' : '') + '>Tier 3</option><option value="other"' + (savedGuidance.city_tier === "other" ? ' selected' : '') + '>Other / not sure</option></select></section>' + safetyPanel + mentorVerificationPanel +
     '<section class="profile-step-panel profile-step-complete" data-step-complete hidden><span class="profile-step-counter">PROFILE PREVIEW</span><h1 tabindex="-1">You’re all set</h1><p class="profile-step-hint">Take a quick look. You can edit these details any time.</p><div class="profile-preview-card profile-preview-card-final"><div class="profile-preview-avatar" data-preview-initials>?</div><div><b data-preview-name>Your name</b><span data-preview-class>Class not selected</span></div><p data-preview-goal>Your guidance goal will appear here.</p><div class="profile-preview-subjects" data-preview-subjects></div></div><div class="profile-step-complete-actions"><button class="profile-step-back" type="button" data-step-back>Back</button><button class="btn profile-step-finish" type="button" data-step-finish>Find my Mentors</button></div></section>' +
     '</div><div class="err profile-step-error" id="profileErr" role="alert" aria-live="polite"></div><div class="profile-step-controls" data-step-controls><button class="profile-step-back" type="button" data-step-back>Back</button><button class="btn" type="button" data-step-next>Continue</button></div><button id="saveProfile" type="button" hidden>Continue</button></div>' +
     '<aside class="profile-step-brand"><div class="auth-brand-top"><img class="auth-brand-wordmark" src="assets/brand/meridian-wordmark-white.svg" alt="Meridian"></div><p class="profile-brand-line" data-step-brand-line>Good guidance starts peer to peer.</p><div class="profile-brand-preview"><span class="profile-brand-preview-kicker">LIVE PREVIEW</span><div class="profile-preview-card"><div class="profile-preview-avatar" data-preview-initials>?</div><div><b data-preview-name>Your name</b><span data-preview-class>Class not selected</span></div><p data-preview-goal>Your guidance goal will appear here.</p><div class="profile-preview-subjects" data-preview-subjects></div></div></div><p class="profile-brand-foot">Find someone who has been where you are.</p></aside></div>';
   dlg.dataset.setupRequired = String(setupRequired);
+  dlg.oncancel = function (event) { if (dlg.dataset.setupRequired === "true") event.preventDefault(); };
   if (!dlg.open) dlg.showModal();
   var goalFields = document.getElementById("learnerGoalFields");
   function updateGoalVisibility() { goalFields.hidden = !canLearn({ role: selectedRole }); }
@@ -1452,6 +1502,8 @@ function openOnboarding(changeRole) {
     profileStepperRoot.querySelectorAll("[data-preview-goal]").forEach(function (element) { element.textContent = goalValue; });
     profileStepperRoot.querySelectorAll("[data-preview-initials]").forEach(function (element) { element.textContent = ini(previewName); });
     profileStepperRoot.querySelectorAll("[data-preview-subjects]").forEach(function (element) { element.textContent = selectedSubjects.length ? selectedSubjects.join(" · ") : "Subjects and skills will appear here."; });
+    var finishButton = profileStepperRoot.querySelector("[data-step-finish]");
+    if (finishButton) finishButton.textContent = canMentor({ role: selectedRole }) ? "Start mentoring" : "Find my Mentors";
   }
   var profileStepper = createMeridianStepper({
     root: profileStepperRoot,
@@ -1499,6 +1551,30 @@ function openOnboarding(changeRole) {
         if (nextButton) nextButton.textContent = "Check approval";
         return false;
       } },
+      { panel: "mentorVerification", enabled: function () { return canMentor({ role: selectedRole }); }, brandLine: "Submit your school documents before reviewing your profile.", validate: function () {
+        if (mentorVerificationSubmitted) return "";
+        var schoolId = document.getElementById("onboardingSchoolId"), receipt = document.getElementById("onboardingFeeReceipt");
+        if (!schoolId.files[0]) { schoolId.focus({ preventScroll: true }); return "Choose your school ID card to continue."; }
+        if (!receipt.files[0]) { receipt.focus({ preventScroll: true }); return "Choose your fee receipt to continue."; }
+        return "";
+      }, beforeNext: async function () {
+        if (mentorVerificationSubmitted) return true;
+        var message = document.getElementById("profileErr"), name = document.getElementById("profileName").value.trim(), grade = Number(document.getElementById("profileGrade").value), school = document.getElementById("profileSchool").value.trim(), city = document.getElementById("profileCity").value.trim(), state = document.getElementById("profileState").value.trim(), country = document.getElementById("profileCountry").value.trim();
+        var profileSave = await supabaseClient.rpc("save_peer_connect_profile", { p_display_name: name, p_grade: grade, p_role: selectedRole, p_school: school, p_city: city, p_state: state, p_country: country });
+        if (profileSave.error && profileSave.error.code === "PGRST202") {
+          var profileUpdate = await supabaseClient.from("profiles").update({ display_name: name, grade: grade, role: selectedRole }).eq("id", user.id).select("id").maybeSingle();
+          if (profileUpdate.error || !profileUpdate.data) { message.textContent = authErrorText(profileUpdate.error || { message: "Your account profile was not found." }) + " — check the profile setup migration listed in the Meridian setup guide."; return false; }
+          var locationUpdate = await supabaseClient.from("profile_locations").upsert({ user_id: user.id, school: school, city: city, state: state, country: country });
+          if (locationUpdate.error) { message.textContent = authErrorText(locationUpdate.error) + " — check the profile setup migration listed in the Meridian setup guide."; return false; }
+        } else if (profileSave.error) { message.textContent = authErrorText(profileSave.error); return false; }
+        user.n = name; user.grade = grade; user.role = selectedRole; user.location = { school: school, city: city, state: state, country: country };
+        var uploaded = await uploadOnboardingMentorDocuments(document.getElementById("onboardingSchoolId").files[0], document.getElementById("onboardingFeeReceipt").files[0], message, profileStepperRoot.querySelector("[data-step-next]"));
+        if (!uploaded) return false;
+        mentorVerificationSubmitted = true;
+        user.mentorVerificationSubmitted = true;
+        message.textContent = "Your school ID and fee receipt were submitted privately for review. You can now review your profile.";
+        return true;
+      } },
     ],
     preview: profileStepPreview,
     onFinish: function () {
@@ -1512,7 +1588,15 @@ function openOnboarding(changeRole) {
   document.getElementById("cancelProfile").onclick = function () { dlg.close(); };
   dbody.querySelectorAll("[data-role]").forEach(function (button) {
     button.onclick = function () {
+      if (mentorVerificationSubmitted && !canMentor({ role: button.dataset.role })) {
+        document.getElementById("profileErr").textContent = "You have already submitted mentor documents. Keep Meridian Mentor or Both selected to finish this setup.";
+        return;
+      }
       selectedRole = button.dataset.role;
+      setupRequired = profileNeedsSetup({ ...user, role: selectedRole, mentorVerificationSubmitted: mentorVerificationSubmitted });
+      dlg.dataset.setupRequired = String(setupRequired);
+      var closeSetup = document.getElementById("cancelProfile");
+      if (closeSetup) closeSetup.hidden = setupRequired;
       dbody.querySelectorAll("[data-role]").forEach(function (option) {
         var selected = option.dataset.role === selectedRole;
         option.classList.toggle("selected", selected);
