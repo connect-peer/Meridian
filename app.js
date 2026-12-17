@@ -1299,7 +1299,7 @@ function selectedLearnerGoal() {
   return selected ? selected.value : "";
 }
 function createMeridianStepper(options) {
-  var root = options.root, steps = options.steps, activeIndex = 0, activePanel = null;
+  var root = options.root, steps = options.steps, activeIndex = 0, activePanel = null, pendingNext = false;
   var counter = root.querySelector("[data-step-counter]"), segments = root.querySelector("[data-step-segments]"), progress = root.querySelector("[data-step-progress]"), back = root.querySelector("[data-step-back]"), next = root.querySelector("[data-step-next]"), complete = root.querySelector("[data-step-complete]");
   function enabledIndexes() { return steps.map(function (step, index) { return step.enabled ? (step.enabled() ? index : -1) : index; }).filter(function (index) { return index >= 0; }); }
   function render(direction) {
@@ -1361,8 +1361,28 @@ function createMeridianStepper(options) {
     var indexes = enabledIndexes(), position = indexes.indexOf(activeIndex);
     if (direction === "next") {
       if (!validateCurrent()) return;
-      if (position >= indexes.length - 1) { activeIndex = -1; render("next"); return; }
-      activeIndex = indexes[position + 1]; render("next"); return;
+      var advance = function () {
+        var currentIndexes = enabledIndexes(), currentPosition = currentIndexes.indexOf(activeIndex);
+        if (currentPosition >= currentIndexes.length - 1) { activeIndex = -1; render("next"); return; }
+        activeIndex = currentIndexes[currentPosition + 1]; render("next");
+      };
+      var step = steps[activeIndex];
+      if (step && step.beforeNext) {
+        if (pendingNext) return;
+        pendingNext = true;
+        if (next) next.disabled = true;
+        if (back) back.disabled = true;
+        Promise.resolve().then(step.beforeNext).then(function (allowed) { if (allowed) advance(); }).catch(function () {
+          var error = root.querySelector("#profileErr");
+          if (error) error.textContent = "We could not check guardian approval right now. Please try again.";
+        }).finally(function () {
+          pendingNext = false;
+          if (next) next.disabled = false;
+          if (back) back.disabled = activeIndex === enabledIndexes()[0];
+        });
+        return;
+      }
+      advance(); return;
     }
     if (activeIndex === -1) { activeIndex = indexes[indexes.length - 1]; render("back"); return; }
     if (position > 0) { activeIndex = indexes[position - 1]; render("back"); }
@@ -1399,7 +1419,7 @@ function openOnboarding(changeRole) {
   var gradeOptions = [8, 9, 10, 11, 12].map(function (grade) { return '<option value="' + grade + '"' + (Number(user.grade) === grade ? " selected" : "") + '>Class ' + grade + '</option>'; }).join("");
   var goalOptions = learnerGoalDecisionChoices.map(function (item) { return '<label class="profile-goal-choice"><input type="radio" name="learnerGoalDecision" value="' + esc(item[0]) + '"' + (savedGuidance.goal_decision === item[0] ? ' checked' : '') + ' required><span>' + esc(item[1]) + '</span></label>'; }).join("");
   var boardOptions = learnerBoardChoices.map(function (item) { return '<option value="' + esc(item) + '"' + (savedGuidance.board === item ? ' selected' : '') + '>' + esc(item) + '</option>'; }).join("");
-  var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">Profile and guardian consent</h1><label for="profileDob">Date of birth <span class="muted">(optional, private)</span></label><input id="profileDob" type="date" autocomplete="bday" value="' + esc(savedPrivateProfile.date_of_birth || '') + '"><p class="profile-step-hint">Your date of birth is stored only in your private profile. It is not used for matching, bookings, or mentor clearance.</p><p class="profile-step-hint">Meridian emails your parent or guardian a secure confirmation link. They must choose whether to approve before you can post, chat, or book.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" required value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="email" maxlength="254" required value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"><p class="profile-step-hint">Guardian email confirmation applies to learner and mentor accounts. Mentor school-document review and separate mentor clearance remain safety-reviewer checks.</p></section>' : '';
+  var safetyPanel = user.safetySchemaAvailable ? '<section class="profile-step-panel" data-step-panel="safety"><h1 tabindex="-1">Profile and guardian consent</h1><label for="profileDob">Date of birth <span class="muted">(optional, private)</span></label><input id="profileDob" type="date" autocomplete="bday" value="' + esc(savedPrivateProfile.date_of_birth || '') + '"><p class="profile-step-hint">Your date of birth is stored only in your private profile. It is not used for matching, bookings, or mentor clearance.</p><p class="profile-step-hint">Meridian emails your parent or guardian a secure confirmation link. They must approve before you can review your profile, post, chat, or book.</p><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="120" required value="' + esc(savedSafety.guardian_name || '') + '"><label for="guardianEmail">Parent or guardian email</label><input id="guardianEmail" type="email" autocomplete="off" maxlength="254" required placeholder="Parent or guardian email" value="' + esc(savedSafety.guardian_contact_type === 'email' ? savedSafety.guardian_contact : '') + '"><p class="profile-step-hint">Enter your parent or guardian’s email, not your own sign-in email. We’ll send them an approval link. You can review your profile only after they approve.</p></section>' : '';
   dbody.innerHTML = '<div class="profile-stepper" id="profileStepper">' +
     '<button class="profile-step-close" id="cancelProfile" type="button" aria-label="Close profile setup"' + (setupRequired ? ' hidden' : '') + '>×</button>' +
     '<div class="profile-step-main"><div class="profile-step-top"><span class="profile-step-counter" data-step-counter></span><div class="profile-step-segments" data-step-segments role="progressbar" aria-label="Profile setup progress" aria-valuemin="1" aria-valuemax="6" aria-valuenow="1" data-step-progress></div></div>' +
@@ -1442,7 +1462,43 @@ function openOnboarding(changeRole) {
       { panel: "subjects", enabled: function () { return canLearn({ role: selectedRole }); }, brandLine: "Choose the topics where another learner’s experience could help.", validate: function () { var other = dbody.querySelector('input[name="learnerHelpSubjects"][value="Other"]:checked'); return other && !dbody.querySelector('[data-other-answer="learnerHelpSubjects"]').value.trim() ? "Tell us which other subject or skill you want help with." : dbody.querySelectorAll('input[name="learnerHelpSubjects"]:checked').length <= 3 ? "" : "Choose no more than three subjects."; } },
       { panel: "board", enabled: function () { return canLearn({ role: selectedRole }); }, brandLine: "We use your board and languages to make better matches.", validate: function () { var other = dbody.querySelector('input[name="learnerLanguages"][value="Other"]:checked'); return !document.getElementById("learnerBoard").value ? "Choose your board to continue." : other && !dbody.querySelector('[data-other-answer="learnerLanguages"]').value.trim() ? "Tell us which other language you prefer." : learnerSelectedArray("learnerLanguages").length ? "" : "Choose at least one preferred language."; } },
       { panel: "location", brandLine: "Your city and school help us find a closer match.", validate: function () { return ["profileSchool", "profileCity", "profileState", "profileCountry"].every(function (id) { return document.getElementById(id).value.trim(); }) ? "" : "Add your school, city, state, and country to continue."; } },
-      { panel: "safety", enabled: function () { return !!user.safetySchemaAvailable; }, brandLine: "A parent or guardian confirms consent before bookings unlock.", validate: function () { return document.getElementById("guardianName").value.trim() && document.getElementById("guardianEmail").value.trim() ? "" : "Add your parent or guardian’s name and email."; } },
+      { panel: "safety", enabled: function () { return !!user.safetySchemaAvailable; }, brandLine: "A parent or guardian confirms consent before profile review.", validate: function () {
+        var nameInput = document.getElementById("guardianName"), emailInput = document.getElementById("guardianEmail"), email = emailInput.value.trim();
+        if (!nameInput.value.trim()) { nameInput.focus({ preventScroll: true }); return "Add your parent or guardian’s name."; }
+        if (!email || !emailInput.validity.valid || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { emailInput.focus({ preventScroll: true }); return "Enter a valid parent or guardian email address."; }
+        if (user.e && email.toLowerCase() === user.e.trim().toLowerCase()) { emailInput.focus({ preventScroll: true }); return "Use your parent or guardian’s email, not your own sign-in email."; }
+        return "";
+      }, beforeNext: async function () {
+        var message = document.getElementById("profileErr"), nextButton = profileStepperRoot.querySelector("[data-step-next]"), guardianName = document.getElementById("guardianName").value.trim(), guardianEmail = document.getElementById("guardianEmail").value.trim();
+        var detailsChanged = guardianName !== (savedSafety.guardian_name || "") || guardianEmail !== (savedSafety.guardian_contact_type === "email" ? savedSafety.guardian_contact || "" : "");
+        var safetySave = await supabaseClient.from("meridian_account_safety").upsert({ user_id: user.id, guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email" }, { onConflict: "user_id" });
+        if (safetySave.error) { message.textContent = authErrorText(safetySave.error); return false; }
+        savedSafety = { ...savedSafety, guardian_name: guardianName, guardian_contact: guardianEmail, guardian_contact_type: "email", guardian_consent_verified_at: detailsChanged ? null : savedSafety.guardian_consent_verified_at || null };
+        user.safety = { ...savedSafety };
+        var statusResult = await supabaseClient.rpc("meridian_guardian_consent_status");
+        if (statusResult.error) { message.textContent = "We could not check guardian approval. Please try again."; return false; }
+        var status = statusResult.data || {};
+        if (status.status === "confirmed") {
+          user.safety.guardian_consent_verified_at = status.confirmed_at || new Date().toISOString();
+          savedSafety.guardian_consent_verified_at = user.safety.guardian_consent_verified_at;
+          message.textContent = "Guardian approval is confirmed. You can now review your profile.";
+          return true;
+        }
+        if (status.status !== "pending" || status.email_status !== "sent") {
+          var emailRequest = await supabaseClient.functions.invoke("meridian-guardian-consent", { body: { action: "request" } });
+          if (emailRequest.error) { message.textContent = "We could not send the approval email: " + await functionResultErrorText(emailRequest) + ". Check the guardian email and try again."; if (nextButton) nextButton.textContent = "Send approval email"; return false; }
+          status = emailRequest.data || {};
+          if (status.status === "confirmed") {
+            user.safety.guardian_consent_verified_at = new Date().toISOString();
+            savedSafety.guardian_consent_verified_at = user.safety.guardian_consent_verified_at;
+            message.textContent = "Guardian approval is confirmed. You can now review your profile.";
+            return true;
+          }
+        }
+        message.textContent = "We sent an approval link to " + guardianEmail + ". Ask your parent or guardian to approve it, then select Check approval. Profile review stays locked until they approve.";
+        if (nextButton) nextButton.textContent = "Check approval";
+        return false;
+      } },
     ],
     preview: profileStepPreview,
     onFinish: function () {
