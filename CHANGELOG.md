@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.3.0](https://github.com/connect-peer/Meridian/compare/v3.2.0...v3.3.0) (2026-12-17)
+
+
+### Features
+
+* add mentor verification to onboarding ([939ac88](https://github.com/connect-peer/Meridian/commit/939ac881479b151bd8f39b5f49af423f8830e9ff))
+* add Meridian contact and grievance flow ([ee100c6](https://github.com/connect-peer/Meridian/commit/ee100c67c0ff1ac912e7c22aafaa29c880bfd070))
+* add privacy policy and terms pages ([ac16b43](https://github.com/connect-peer/Meridian/commit/ac16b43561ff1e469f2e5cb5682bc4e084c063b2))
+
+
+### Bug Fixes
+
+* hide video calls until provider is active ([ff4793b](https://github.com/connect-peer/Meridian/commit/ff4793bba2cec251d98a26166c6992089279c39f))
+* paginate feed comments and update posts in place ([956154a](https://github.com/connect-peer/Meridian/commit/956154a387932e9feb97537725733ff1a1c786c6))
+* require guardian approval before profile review ([259f5b3](https://github.com/connect-peer/Meridian/commit/259f5b3877865711a5e5c8b804c32067d20e00b6))
+* show scroll compass only on landing page ([fd3ee5b](https://github.com/connect-peer/Meridian/commit/fd3ee5b33ffe708127e5f8be1d9f39621f8a5fc7))
+* use correct logo and update terms ([4c051ba](https://github.com/connect-peer/Meridian/commit/4c051bacfe2cd01afbef9e57185e2cd3ff8208d0))
+
 ## [3.2.0](https://github.com/connect-peer/Meridian/compare/v3.1.0...v3.2.0) (2026-12-09)
 
 
