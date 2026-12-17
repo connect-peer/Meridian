@@ -2159,6 +2159,8 @@ async function loadSessionSlots() {
   scheduleSlotsContext = { mentorId: mentor.id, typeId: type.id };
   slotsRoot.innerHTML = scheduleSlots.length ? scheduleSlots.map(function (slot, index) { return '<button class="schedule-slot" type="button" data-session-slot="' + index + '">' + esc(sessionClock(slot.starts_at, slot.timezone)) + '</button>'; }).join("") : '<div class="community-empty">No open times on this day. Pick another date or check back later.</div>';
 }
+// Keep the video-call implementation in place, but don't expose it until the provider is live.
+var MERIDIAN_VIDEO_CALLS_ENABLED = false;
 function peerSessionRowMarkup(row) {
   var learner = relationRow(row.learner), mentor = relationRow(row.mentor);
   var isMentor = row.mentor_id === user.id, actions = "", chatControl = "", videoControl = "", now = Date.now();
@@ -2172,7 +2174,7 @@ function peerSessionRowMarkup(row) {
         ? '<span class="session-action-note" data-session-action-note="completed">Mark completed unlocks at ' + esc(sessionClock(row.starts_at, row.timezone)) + ' · No-show after ' + esc(sessionClock(row.ends_at, row.timezone)) + '</span>'
         : now < ends ? '<span class="session-action-note" data-session-action-note="no_show">No-show available after ' + esc(sessionClock(row.ends_at, row.timezone)) + '</span>' : "");
   }
-  if (row.status === "confirmed" && (row.payment_status === "captured" || Number(row.price_inr) === 0) && now >= starts - 5 * 60 * 1000 && now < ends) videoControl = '<button class="btn" data-video-session="' + esc(row.id) + '" data-video-peer="' + esc(isMentor ? row.learner_id : row.mentor_id) + '">Join video</button>';
+  if (MERIDIAN_VIDEO_CALLS_ENABLED && row.status === "confirmed" && (row.payment_status === "captured" || Number(row.price_inr) === 0) && now >= starts - 5 * 60 * 1000 && now < ends) videoControl = '<button class="btn" data-video-session="' + esc(row.id) + '" data-video-peer="' + esc(isMentor ? row.learner_id : row.mentor_id) + '">Join video</button>';
   if (row.status === "confirmed") {
     if (now >= ends) chatControl = '<button class="btn ghost" data-session-chat="' + esc(row.id) + '">View chat history</button>';
     else if (now >= starts) chatControl = '<button class="btn" data-session-chat="' + esc(row.id) + '">Open session chat</button>';
@@ -2190,6 +2192,7 @@ function askMeridianDeclineReason() {
 }
 var meridianVideoState = null;
 async function openMeridianVideo(sessionId, peerId) {
+  if (!MERIDIAN_VIDEO_CALLS_ENABLED) return;
   if (!user) { openSign(); return; }
   var dialog = document.getElementById("meridianVideoDialog"), peersRoot = document.getElementById("meridianVideoPeers");
   if (!dialog || meridianVideoState) return;
