@@ -1611,6 +1611,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--academic); }
 .muted, .sub2, .sub, .social-post-time, .session-row p { color: var(--muted); }
 .social-home { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; padding: 30px 0 56px; }
 .social-composer, .social-post, .social-side-card { padding: 20px; }
+.social-comments-list { max-height: min(420px, 45vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.social-comment { padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.social-comment-byline { display: flex; align-items: center; gap: 9px; }
+.social-comment-byline span { color: var(--muted); font-size: 12px; }
+.social-comment-byline .act { margin-left: auto; padding: 3px 7px; }
+.social-comment p { margin: 5px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.social-comments-empty, .social-comments-status { margin: 8px 0; color: var(--muted); font-size: 13px; }
+.social-comments-more { display: block; width: 100%; padding: 8px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.social-comments-more:hover { color: var(--brand); }
+.social-post-actions button[aria-expanded="true"] { background: var(--soft); color: var(--brand); }
+.social-comment-form { position: sticky; bottom: 0; padding-top: 10px; background: var(--surface); }
 .social-avatar, .me-avatar, .profile-avatar, .mentor-avatar { border: 1.5px solid var(--ink); border-radius: 0; background: var(--brand); color: var(--ink); }
 .social-avatar img, .social-preview img, .social-post-media img, .social-post-media video { border-radius: 0; }
 .schedule-slot, .session-date { min-height: 44px; padding: 10px 14px; cursor: pointer; }
@@ -3246,7 +3257,7 @@ dialog.session-chat-dialog[open] {
     <script src="supabase-config.js"></script>
     <script src="assets/mentor-orbit.js?v=20261208-butter-yellow"></script>
     <script src="assets/meridian-top-dock.js?v=20261206-glidingnav"></script>
-    <script src="app.js?v=20261217-mentor-onboarding-documents"></script>
+    <script src="app.js?v=20261217-feed-comments-pagination"></script>
     <script type="module" src="assets/threeui-predictive-arc/threeui-predictive-arc.js?v=20261207-gold-radar"></script>
     <script src="assets/meridian-scroll-loader.js?v=20261217-landing-only-compass" defer></script>
     <script src="assets/meridian-motion.js?v=20261208-gsap-story" defer></script>

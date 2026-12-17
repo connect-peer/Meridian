@@ -3294,15 +3294,42 @@ function socialAvatar(profile, name) {
     ? '<img src="' + esc(profile.avatar_url) + '" alt="">'
     : esc(ini(name || "Meridian").slice(0, 2).toUpperCase());
 }
+function socialCommentHtml(comment, postId, myId) {
+  var author = relationRow(comment.profiles), name = author.display_name || "Learner";
+  return '<div class="social-comment"><div class="social-comment-byline"><b>' + esc(name) + '</b><span>' + esc(relativeTime(comment.created_at)) + '</span>' + (comment.author_id === myId ? '' : '<button type="button" class="act" data-social-report="' + esc(postId) + '" data-report-user="' + esc(comment.author_id) + '">Report</button>') + '</div><p>' + esc(comment.content) + '</p></div>';
+}
 function socialPostHtml(row, myId) {
   var profile = relationRow(row.profiles), name = profile.display_name || "Meridian member";
   var reactions = Array.isArray(row.post_reactions) ? row.post_reactions : [];
-  var comments = Array.isArray(row.post_comments) ? row.post_comments : [];
   var liked = reactions.some(function (reaction) { return reaction.user_id === myId; });
+  var commentButton = '◯ <span data-comment-count-label>Comments</span>';
   var media = row.media_url ? (row.media_signed_url ? (row.media_type === "video"
     ? '<div class="social-post-media"><video controls preload="metadata" playsinline src="' + esc(row.media_signed_url) + '"></video></div>'
     : '<div class="social-post-media"><img loading="lazy" src="' + esc(row.media_signed_url) + '" alt="Photo shared by ' + esc(name) + '"></div>') : '<p class="muted">Media is temporarily unavailable. Refresh the feed to reload it.</p>') : "";
-  return '<article class="social-post" data-social-post="' + esc(row.id) + '"><div class="social-post-head"><div class="social-avatar">' + socialAvatar(profile, name) + '</div><div><div class="social-post-author">' + esc(name) + (profile.grade ? ' · Class ' + esc(String(profile.grade)) : '') + '</div><div class="social-post-time">' + esc(relativeTime(row.created_at)) + '</div></div>' + (row.author_id === myId ? '<button class="act delete-action" data-social-delete="' + esc(row.id) + '" style="margin-left:auto">Delete</button>' : '<button class="act" data-social-report="' + esc(row.id) + '" data-report-user="' + esc(row.author_id) + '" style="margin-left:auto">Report</button>') + '</div><div class="social-post-copy">' + esc(row.content) + '</div>' + media + '<div class="social-post-actions"><button type="button" data-social-like="' + esc(row.id) + '" aria-pressed="' + liked + '">♥ ' + reactions.length + ' Like</button><button type="button" data-social-comments="' + esc(row.id) + '">◯ ' + comments.length + ' Comments</button><button type="button" data-social-focus="comment-' + esc(row.id) + '">Reply</button></div><div class="social-comments">' + comments.slice(-3).map(function (comment) { var author = relationRow(comment.profiles); return '<div class="social-comment"><b>' + esc(author.display_name || "Learner") + '</b>' + esc(comment.content) + (comment.author_id === myId ? '' : ' <button class="act" data-social-report="' + esc(row.id) + '" data-report-user="' + esc(comment.author_id) + '">Report</button>') + '</div>'; }).join("") + '<form class="social-comment-form" data-social-comment-form="' + esc(row.id) + '"><input id="comment-' + esc(row.id) + '" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button class="btn ghost" type="submit">Comment</button></form></div></article>';
+  return '<article class="social-post" data-social-post="' + esc(row.id) + '"><div class="social-post-head"><div class="social-avatar">' + socialAvatar(profile, name) + '</div><div><div class="social-post-author">' + esc(name) + (profile.grade ? ' · Class ' + esc(String(profile.grade)) : '') + '</div><div class="social-post-time">' + esc(relativeTime(row.created_at)) + '</div></div>' + (row.author_id === myId ? '<button class="act delete-action" data-social-delete="' + esc(row.id) + '" style="margin-left:auto">Delete</button>' : '<button class="act" data-social-report="' + esc(row.id) + '" data-report-user="' + esc(row.author_id) + '" style="margin-left:auto">Report</button>') + '</div><div class="social-post-copy">' + esc(row.content) + '</div>' + media + '<div class="social-post-actions"><button type="button" data-social-like="' + esc(row.id) + '" data-like-count="' + reactions.length + '" aria-pressed="' + liked + '">♥ <span data-like-count-label>' + reactions.length + ' ' + (reactions.length === 1 ? 'Like' : 'Likes') + '</span></button><button type="button" data-social-comments="' + esc(row.id) + '" aria-expanded="false" aria-controls="comments-panel-' + esc(row.id) + '">' + commentButton + '</button></div><section class="social-comments" id="comments-panel-' + esc(row.id) + '" data-social-comments-panel="' + esc(row.id) + '" data-comment-offset="0" data-comment-count="" data-comments-loaded="false" hidden><button type="button" class="social-comments-more" data-social-comments-more="' + esc(row.id) + '" hidden>Load earlier comments</button><div class="social-comments-list" data-social-comments-list></div><div class="social-comments-status" data-social-comments-status role="status" aria-live="polite"></div><form class="social-comment-form" data-social-comment-form="' + esc(row.id) + '"><input id="comment-input-' + esc(row.id) + '" maxlength="2000" placeholder="Write a comment…" aria-label="Write a comment"><button class="btn ghost" type="submit">Comment</button></form></section></article>';
+}
+async function loadSocialPostComments(panel, older) {
+  if (!panel || !supabaseClient) return;
+  var postId = panel.dataset.socialCommentsPanel, status = panel.querySelector("[data-social-comments-status]"), list = panel.querySelector("[data-social-comments-list]"), more = panel.querySelector("[data-social-comments-more]"), pageSize = 10;
+  var offset = Number(panel.dataset.commentOffset || 0);
+  if (status) status.textContent = "Loading comments…";
+  if (more) more.disabled = true;
+  var countRequest = older ? Promise.resolve(null) : supabaseClient.from("post_comments").select("id", { count: "exact", head: true }).eq("post_id", postId);
+  var commentsRequest = supabaseClient.from("post_comments").select("id, post_id, author_id, content, created_at, profiles!post_comments_author_id_fkey(display_name)").eq("post_id", postId).order("created_at", { ascending: false }).range(offset, offset + pageSize - 1);
+  var responses = await Promise.all([countRequest, commentsRequest]), countResult = responses[0], result = responses[1];
+  if (result.error) { if (status) status.textContent = "Could not load comments: " + authErrorText(result.error); if (more) more.disabled = false; return; }
+  var rows = result.data || [], displayRows = rows.slice().reverse();
+  if (older) list.insertAdjacentHTML("afterbegin", displayRows.map(function (row) { return socialCommentHtml(row, postId, user.id); }).join(""));
+  else list.innerHTML = displayRows.length ? displayRows.map(function (row) { return socialCommentHtml(row, postId, user.id); }).join("") : '<p class="social-comments-empty">No comments yet. Start the conversation.</p>';
+  offset += rows.length;
+  panel.dataset.commentOffset = String(offset);
+  panel.dataset.commentsLoaded = "true";
+  if (!older && countResult && !countResult.error) panel.dataset.commentCount = String(countResult.count || 0);
+  var count = panel.dataset.commentCount === "" ? NaN : Number(panel.dataset.commentCount);
+  var countLabel = panel.closest("[data-social-post]").querySelector("[data-comment-count-label]");
+  if (countLabel && Number.isFinite(count)) countLabel.textContent = count + (count === 1 ? " Comment" : " Comments");
+  if (more) { more.hidden = !rows.length || rows.length < pageSize || (Number.isFinite(count) && offset >= count); more.disabled = false; }
+  if (status) status.textContent = countResult && countResult.error && !older ? "Comments loaded; the total count is unavailable." : "";
 }
 function learnerInterestTerms() {
   var guidance = user && user.guidance || {};
@@ -3344,14 +3371,13 @@ function rankSocialPosts(rows, followedIds, terms, myId) {
     if ((row.post_reactions || []).some(function (reaction) { return reaction.user_id === myId; })) likedAuthors.add(row.author_id);
   });
   return rankWithVariety(rows, function (row) {
-    var reactions = row.post_reactions || [], comments = row.post_comments || [],
+    var reactions = row.post_reactions || [],
       likes = reactions.filter(function (reaction) { return reaction.reaction === "like"; }).length,
-      replies = comments.length, age = ageInHours(row.created_at), matches = interestMatches(row.content, terms);
+      age = ageInHours(row.created_at), matches = interestMatches(row.content, terms);
     return (followedIds.has(row.author_id) ? 5 : 0)
       + (likedAuthors.has(row.author_id) && !followedIds.has(row.author_id) ? 2 : 0)
       + Math.min(matches, 2) * 2.5
       + Math.log1p(likes) * 0.9
-      + Math.log1p(replies) * 0.7
       + 3 / (1 + age / 48)
       + (row.author_id === myId ? 0.25 : 0);
   });
@@ -3363,7 +3389,7 @@ async function loadSocialFeed() {
   var loadingUserId = user.id;
   list.innerHTML = '<div class="local-loading">Loading your learning feed…</div>';
   var results = await Promise.all([
-    supabaseClient.from("posts").select("id, author_id, content, post_type, media_url, media_type, created_at, profiles!posts_author_id_fkey(display_name, grade, avatar_url), post_reactions(user_id, reaction), post_comments(id, author_id, content, created_at, profiles!post_comments_author_id_fkey(display_name))").order("created_at", { ascending: false }).limit(50),
+    supabaseClient.from("posts").select("id, author_id, content, post_type, media_url, media_type, created_at, profiles!posts_author_id_fkey(display_name, grade, avatar_url), post_reactions(user_id, reaction)").order("created_at", { ascending: false }).limit(50),
     followedAuthorIds(loadingUserId),
   ]);
   var result = results[0], followedIds = results[1];
@@ -3413,7 +3439,12 @@ document.getElementById("publishSocialPost").addEventListener("click", async fun
   }
   var created = await supabaseClient.from("posts").insert({ author_id: user.id, content: content, post_type: "general", media_url: mediaUrl, media_type: type }).select("id").single();
   if (created.error) { if (mediaPath) await supabaseClient.storage.from("post-media").remove([mediaPath]); message.textContent = authErrorText(created.error); }
-  else { document.getElementById("socialPostText").value = ""; document.getElementById("socialPostMedia").value = ""; socialMediaFile = null; message.textContent = "Posted to your learning feed."; document.getElementById("socialPostPreview").hidden = true; document.getElementById("socialPostPreview").innerHTML = ""; document.getElementById("socialMediaName").textContent = "Up to 50 MB"; document.getElementById("socialComposeDialog").close(); await loadSocialFeed(); }
+  else {
+    document.getElementById("socialPostText").value = ""; document.getElementById("socialPostMedia").value = ""; socialMediaFile = null; message.textContent = "Posted to your learning feed."; document.getElementById("socialPostPreview").hidden = true; document.getElementById("socialPostPreview").innerHTML = ""; document.getElementById("socialMediaName").textContent = "Up to 50 MB"; document.getElementById("socialComposeDialog").close();
+    var newPost = { id: created.data.id, author_id: user.id, content: content, post_type: "general", media_url: mediaUrl, media_type: type, created_at: new Date().toISOString(), profiles: { display_name: user.n, grade: user.grade, avatar_url: user.avatarUrl }, post_reactions: [], post_comments: [] };
+    if (mediaPath) { var signedMedia = await supabaseClient.storage.from("post-media").createSignedUrl(mediaPath, 7200); newPost.media_signed_url = signedMedia.error ? "" : signedMedia.data.signedUrl; }
+    var postList = document.getElementById("socialPostList"), empty = postList.querySelector(".community-empty"); if (empty) empty.remove(); postList.insertAdjacentHTML("afterbegin", socialPostHtml(newPost, user.id));
+  }
   button.disabled = false; button.textContent = "Post";
 });
 document.getElementById("openSocialCompose").addEventListener("click", function () {
@@ -3425,22 +3456,43 @@ document.getElementById("closeSocialCompose").addEventListener("click", function
 document.getElementById("socialComposeDialog").addEventListener("click", function (event) { if (event.target === this) this.close(); });
 document.getElementById("refreshSocialFeed").addEventListener("click", loadSocialFeed);
 document.getElementById("socialPostList").addEventListener("click", async function (event) {
-  var like = event.target.closest("[data-social-like]"), del = event.target.closest("[data-social-delete]"), focus = event.target.closest("[data-social-focus]"), report = event.target.closest("[data-social-report]");
+  var like = event.target.closest("[data-social-like]"), del = event.target.closest("[data-social-delete]"), commentsToggle = event.target.closest("[data-social-comments]"), moreComments = event.target.closest("[data-social-comments-more]"), report = event.target.closest("[data-social-report]");
   if (report) { await submitMeridianReport({ postId: report.dataset.socialReport, userId: report.dataset.reportUser }); return; }
-  if (focus) { var input = document.getElementById(focus.dataset.socialFocus); if (input) input.focus(); return; }
+  if (moreComments) { await loadSocialPostComments(moreComments.closest("[data-social-comments-panel]"), true); return; }
+  if (commentsToggle) {
+    var panel = document.getElementById(commentsToggle.getAttribute("aria-controls")), expanded = commentsToggle.getAttribute("aria-expanded") === "true";
+    commentsToggle.setAttribute("aria-expanded", String(!expanded)); panel.hidden = expanded;
+    if (!expanded && panel.dataset.commentsLoaded !== "true") await loadSocialPostComments(panel, false);
+    return;
+  }
   if (!user) { openSign(); return; }
-  if (like) { like.disabled = true; var existing = like.getAttribute("aria-pressed") === "true"; var result = existing ? await supabaseClient.from("post_reactions").delete().eq("post_id", like.dataset.socialLike).eq("user_id", user.id) : await supabaseClient.from("post_reactions").insert({ post_id: like.dataset.socialLike, user_id: user.id, reaction: "like" }); if (result.error) window.alert(authErrorText(result.error)); await loadSocialFeed(); }
-  else if (del) { if (!window.confirm("Delete this post?")) return; var postRow=await supabaseClient.from("posts").select("media_url").eq("id",del.dataset.socialDelete).eq("author_id",user.id).maybeSingle(); var removed = await supabaseClient.from("posts").delete().eq("id", del.dataset.socialDelete).eq("author_id", user.id); if (removed.error) window.alert(authErrorText(removed.error)); else { if(postRow.data&&postRow.data.media_url&&!/^https:\/\//i.test(postRow.data.media_url)) await supabaseClient.storage.from("post-media").remove([postRow.data.media_url]); await loadSocialFeed(); } }
+  if (like) {
+    var existing = like.getAttribute("aria-pressed") === "true", previousCount = Number(like.dataset.likeCount || 0), nextCount = Math.max(0, previousCount + (existing ? -1 : 1));
+    like.disabled = true; like.setAttribute("aria-pressed", String(!existing)); like.dataset.likeCount = String(nextCount); like.querySelector("[data-like-count-label]").textContent = nextCount + (nextCount === 1 ? " Like" : " Likes");
+    var result = existing ? await supabaseClient.from("post_reactions").delete().eq("post_id", like.dataset.socialLike).eq("user_id", user.id) : await supabaseClient.from("post_reactions").insert({ post_id: like.dataset.socialLike, user_id: user.id, reaction: "like" });
+    if (result.error) { like.setAttribute("aria-pressed", String(existing)); like.dataset.likeCount = String(previousCount); like.querySelector("[data-like-count-label]").textContent = previousCount + (previousCount === 1 ? " Like" : " Likes"); window.alert(authErrorText(result.error)); }
+    like.disabled = false;
+  }
+  else if (del) { if (!window.confirm("Delete this post?")) return; var postRow=await supabaseClient.from("posts").select("media_url").eq("id",del.dataset.socialDelete).eq("author_id",user.id).maybeSingle(); var removed = await supabaseClient.from("posts").delete().eq("id", del.dataset.socialDelete).eq("author_id", user.id); if (removed.error) window.alert(authErrorText(removed.error)); else { if(postRow.data&&postRow.data.media_url&&!/^https:\/\//i.test(postRow.data.media_url)) await supabaseClient.storage.from("post-media").remove([postRow.data.media_url]); del.closest("[data-social-post]").remove(); } }
 });
 document.getElementById("socialPostList").addEventListener("submit", async function (event) {
   var form = event.target.closest("[data-social-comment-form]"); if (!form) return; event.preventDefault();
   if (!user) { openSign(); return; }
   var input = form.querySelector("input"), value = input.value.trim(); if (!value) return;
   if (meridianContactWarning(value)) { window.alert("For safety, remove phone numbers, emails, links, and social handles from comments."); return; }
-  var button = form.querySelector("button"); button.disabled = true;
-  var result = await supabaseClient.from("post_comments").insert({ post_id: form.dataset.socialCommentForm, author_id: user.id, content: value });
-  if (result.error) window.alert(authErrorText(result.error)); else await loadSocialFeed();
-  button.disabled = false;
+  var button = form.querySelector("button"), postId = form.dataset.socialCommentForm, post = form.closest("[data-social-post]"), panel = post.querySelector("[data-social-comments-panel]"), list = panel.querySelector("[data-social-comments-list]"), status = panel.querySelector("[data-social-comments-status]");
+  button.disabled = true; button.textContent = "Posting…";
+  var result = await supabaseClient.from("post_comments").insert({ post_id: postId, author_id: user.id, content: value });
+  if (result.error) { window.alert(authErrorText(result.error)); }
+  else {
+    var comment = { id: "local-" + Date.now(), post_id: postId, author_id: user.id, content: value, created_at: new Date().toISOString(), profiles: { display_name: user.n } };
+    var empty = list.querySelector(".social-comments-empty"); if (empty) empty.remove(); list.insertAdjacentHTML("beforeend", socialCommentHtml(comment, postId, user.id)); input.value = "";
+    var count = panel.dataset.commentCount === "" ? NaN : Number(panel.dataset.commentCount);
+    if (Number.isFinite(count)) { count++; panel.dataset.commentCount = String(count); post.querySelector("[data-comment-count-label]").textContent = count + (count === 1 ? " Comment" : " Comments"); }
+    panel.dataset.commentOffset = String(Number(panel.dataset.commentOffset || 0) + 1);
+    if (status) status.textContent = "";
+  }
+  button.disabled = false; button.textContent = "Comment";
 });
 
 async function loadDoubtsFromSupabase() {
