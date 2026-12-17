@@ -29,7 +29,10 @@
 
   function ScrollCompass() {
     var _React = window.React;
-    var statePair = _React.useState({ progress: 0, label: "Your journey", index: 1, count: 1, visible: false, scrollable: false });
+    var initialPage = Array.prototype.slice.call(document.querySelectorAll("[data-v]"))
+      .filter(function (element) { return !element.hidden; })[0];
+    var initialRoute = initialPage ? initialPage.dataset.v.split(" ")[0] : "welcome";
+    var statePair = _React.useState({ progress: 0, label: "Your journey", index: 1, count: 1, visible: false, scrollable: false, route: initialRoute });
     var state = statePair[0], setState = statePair[1];
     _React.useEffect(function () {
       var hideTimer = 0;
@@ -58,7 +61,7 @@
       }
       function onRoute(event) {
         var route = event.detail && event.detail.route;
-        setState(function (current) { return Object.assign({}, current, { label: routeNames[route] || "Your next step", index: 1, count: 1, visible: false }); });
+        setState(function (current) { return Object.assign({}, current, { route: route, label: routeNames[route] || "Your next step", index: 1, count: 1, visible: false }); });
         queueProgress();
       }
       window.addEventListener("scroll", queueProgress, { passive: true });
@@ -89,12 +92,12 @@
         role: "progressbar", "aria-label": "Page reading progress", "aria-valuemin": 0, "aria-valuemax": 100,
         "aria-valuenow": state.progress, "aria-valuetext": state.progress + "% through " + state.label
       }, _React.createElement("span", { style: { transform: "scaleX(" + state.progress / 100 + ")" } })),
-      _React.createElement("aside", {
+      state.route === "welcome" ? _React.createElement("aside", {
         className: "meridian-scroll-compass" + (state.visible && state.count > 1 ? " is-visible" : ""),
         "aria-hidden": "true"
       }, _React.createElement("span", null, "YOUR NEXT BEARING"),
       _React.createElement("b", null, state.label),
-      _React.createElement("small", null, String(state.index).padStart(2, "0") + " / " + String(state.count).padStart(2, "0"))));
+      _React.createElement("small", null, String(state.index).padStart(2, "0") + " / " + String(state.count).padStart(2, "0")) : null);
   }
 
   var reactRoot = null;
