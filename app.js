@@ -738,7 +738,7 @@ async function loadMeridianNotifications() {
   await refreshMeridianNotificationCount();
   if (!result.data || !result.data.length) { list.innerHTML = '<div class="community-empty">You’re all caught up. Booking updates will appear here.</div>'; return; }
   list.innerHTML = result.data.map(function (item) {
-    return '<button type="button" class="meridian-notification-item' + (item.read_at ? '' : ' unread') + '" data-meridian-notification="' + esc(item.id) + '"><b>' + esc(item.title || "Meridian update") + '</b><span>' + esc(item.message || "Open Bearings calls for details.") + '</span><span>' + esc(relativeTime(item.created_at)) + '</span></button>';
+    return '<button type="button" class="meridian-notification-item' + (item.read_at ? '' : ' unread') + '" data-meridian-notification="' + esc(item.id) + '" data-notification-type="' + esc(item.type) + '"><b>' + esc(item.title || "Meridian update") + '</b><span>' + esc(item.message || "Open Bearings calls for details.") + '</span><span>' + esc(relativeTime(item.created_at)) + '</span></button>';
   }).join("");
 }
 var meridianNotificationBell = document.getElementById("meridianNotificationBell");
@@ -762,7 +762,7 @@ if (meridianNotificationList) meridianNotificationList.addEventListener("click",
   if (!item || !user || !supabaseClient) return;
   await supabaseClient.from("meridian_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.dataset.meridianNotification).eq("user_id", user.id);
   if (meridianNotificationDialog) meridianNotificationDialog.close();
-  location.hash = "#sessions";
+  location.hash = item.dataset.notificationType === "mentor_verification_rejected" ? "#settings" : "#sessions";
   await refreshMeridianNotificationCount();
 });
 var startupLoaderHideTimer = null;
@@ -2456,7 +2456,7 @@ async function loadPeerSettingsPage() {
     mentorBody.innerHTML = '<div class="local-loading">Loading mentor settings…</div>';
     var results = await Promise.all([
       supabaseClient.from("tutor_profiles").select("headline,subjects,is_available").eq("user_id", user.id).maybeSingle(),
-      supabaseClient.from("tutor_verification_requests").select("id,status,submitted_at").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1),
+      supabaseClient.from("tutor_verification_requests").select("id,status,submitted_at,review_feedback").eq("user_id", user.id).order("submitted_at", { ascending: false }).limit(1),
     ]);
     var profile = results[0].data, status = results[1].data && results[1].data[0] || null;
     var verify = results[1].error ? '<p class="err">' + esc(authErrorText(results[1].error)) + '</p>' : tutorVerificationPanel(status);
@@ -2838,7 +2838,7 @@ function tutorVerificationPanel(status) {
     return '<section class="box verify-status"><b><span class="verify-badge">Verified</span> Your mentor profile is approved</b><p class="muted">Your profile can appear in mentor search while availability is on.</p></section>';
   }
   if (status && status.status === "pending") return '<section class="box verify-status"><b>Verification pending</b><p class="muted">Your school ID and fee receipt are private. A reviewer will check them before your mentor profile becomes visible.</p></section>';
-  if (status && status.status === "rejected") return '<section class="box verify-status"><b>Verification needs another review</b><p class="muted">Resubmit both documents if a reviewer declined them, or if your verified name, class, or school changed. Editing your bio or guidance areas does not restart verification.</p><button class="btn" data-start-verification>Submit documents again</button></section>';
+  if (status && status.status === "rejected") return '<section class="box verify-status"><b>Verification not approved</b><p class="muted">' + esc(status.review_feedback || "Your application was not approved. No reason was recorded for this decision. Contact connectpeer00@gmail.com if you need clarification.") + '</p><p class="muted">Review the feedback before submitting a new application.</p><button class="btn" data-start-verification>Submit a new application</button></section>';
   return '<section class="box verify-status"><b>Verify your mentor profile</b><p class="muted">Mentors from every class submit a school ID and fee receipt. A trusted reviewer checks your identity, class, and school before approving your profile. Files stay private and are removed after review.</p><button class="btn" data-start-verification>Submit for review</button></section>';
 }
 async function loadMeridianFinancialLedger(target, adminView) {
@@ -3237,7 +3237,14 @@ document.getElementById("verificationAdminBody").addEventListener("click", async
   button.disabled = true;
   var requestId = button.dataset.reviewId, decision = button.dataset.review, userId = button.dataset.userId;
   var noteInput = document.querySelector('[data-review-note="' + requestId + '"]');
-  var review = await supabaseClient.from("tutor_verification_requests").update({ status: decision, reviewed_at: new Date().toISOString() }).eq("id", requestId).eq("status", "pending");
+  var feedback = null;
+  if (decision === "rejected") {
+    feedback = window.prompt("Reason shown to the mentor. Explain what they should fix.", "");
+    if (feedback === null) { button.disabled = false; return; }
+    feedback = feedback.trim().slice(0, 500);
+    if (feedback.length < 5) { window.alert("Please enter a clear reason of at least 5 characters."); button.disabled = false; return; }
+  }
+  var review = await supabaseClient.from("tutor_verification_requests").update({ status: decision, reviewed_at: new Date().toISOString(), review_feedback: feedback }).eq("id", requestId).eq("status", "pending");
   if (review.error) { window.alert(authErrorText(review.error)); button.disabled = false; return; }
   var note = await supabaseClient.from("tutor_verification_reviews").upsert({ request_id: requestId, reviewer_id: user.id, note: noteInput ? noteInput.value.trim() || null : null });
   var docs = await supabaseClient.from("tutor_verification_documents").select("id, storage_path").eq("request_id", requestId);
