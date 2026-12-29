@@ -803,6 +803,57 @@ function hideStartupLoader(immediate) {
   }, delay);
 }
 function workspaceStorageKey() { return "meridianWorkspace:" + (user && user.id || "guest"); }
+var meridianGuidelinesDialog = document.getElementById("meridianGuidelinesDialog");
+if (meridianGuidelinesDialog) meridianGuidelinesDialog.addEventListener("cancel", function (event) { event.preventDefault(); });
+function guidelineAcknowledgementKey(workspace) { return "meridianGuidelines:v1:" + (user && user.id || "guest") + ":" + workspace; }
+function hasAcknowledgedGuidelines(workspace) {
+  try { return window.localStorage.getItem(guidelineAcknowledgementKey(workspace)) === "yes"; } catch (_guidelineStorageError) { return false; }
+}
+function showMeridianGuidelines(workspace, afterAccept) {
+  if (!user || !meridianGuidelinesDialog || hasAcknowledgedGuidelines(workspace)) { if (afterAccept) afterAccept(); return; }
+  var isMentorWorkspace = workspace === "mentor";
+  document.getElementById("meridianGuidelinesRole").textContent = isMentorWorkspace ? "GUIDELINES FOR MERIDIAN MENTORS" : "GUIDELINES FOR MERIDIAN LEARNERS";
+  document.getElementById("meridianGuidelinesTitle").textContent = isMentorWorkspace ? "A few things to keep in mind as a mentor" : "A few things to keep in mind as a learner";
+  document.getElementById("meridianGuidelinesIntro").textContent = isMentorWorkspace
+    ? "Meridian works best when learners can ask questions and share what they are working through with confidence. Please help us keep that space respectful and safe."
+    : "Meridian is a peer learning community. These simple guidelines help learners and mentors feel respected and safe while they learn together.";
+  var lines = isMentorWorkspace ? [
+    "Share from your own experience and be clear about what you know. You are a peer mentor, not a replacement for a teacher, counsellor, or other qualified professional.",
+    "Keep conversations focused on learning and the guidance the learner asked for. Do not pressure anyone, make personal or romantic advances, or ask for money.",
+    "Keep communication and session arrangements on Meridian. Do not ask learners to move to private messaging or share personal contact details.",
+    "Respect a learner’s boundaries and privacy. Do not share their messages, documents, identity, or personal circumstances with others.",
+    "Use the report option when something concerning happens, and include the relevant context so the Meridian team can review it fairly.",
+    "Be honest in your profile and keep your guidance within the subjects, activities, and experience you selected."
+  ] : [
+    "Treat mentors and other learners with respect. Harassment, bullying, discrimination, threats, and unwanted personal or romantic messages are not okay.",
+    "Keep conversations focused on learning and the guidance you asked for. You can end a conversation and report it if you feel uncomfortable.",
+    "Keep communication and session arrangements on Meridian. Do not share personal contact details or ask someone to continue privately elsewhere.",
+    "Respect other people’s privacy. Do not post or forward someone’s messages, photos, documents, or personal information without their permission.",
+    "Use your own account and share information honestly. Follow any parent or guardian consent requirements that apply to your account.",
+    "If something concerning happens, report it using the option where it happened and tell us what we need to understand the situation."
+  ];
+  document.getElementById("meridianGuidelinesList").innerHTML = lines.map(function (line) { return "<li>" + esc(line) + "</li>"; }).join("");
+  var acceptButton = document.getElementById("meridianGuidelinesAccept");
+  acceptButton.onclick = function () {
+    try { window.localStorage.setItem(guidelineAcknowledgementKey(workspace), "yes"); } catch (_guidelineStorageError) {}
+    meridianGuidelinesDialog.close();
+    if (afterAccept) afterAccept();
+  };
+  meridianGuidelinesDialog.showModal();
+}
+function showGuidelinesForCurrentWorkspace() {
+  if (!user || onboardingOpen || profileNeedsSetup(user)) return;
+  var workspace = canMentor(user) && !canLearn(user) ? "mentor" : activeWorkspace;
+  showMeridianGuidelines(workspace);
+}
+function enterWorkspace(workspace) {
+  activeWorkspace = workspace;
+  try { window.localStorage.setItem(workspaceStorageKey(), activeWorkspace); } catch (_workspaceError) {}
+  paintRoleUI();
+  var next = activeWorkspace === "mentor" ? "dashboard" : "home";
+  history.replaceState(null, document.title, location.pathname + location.search + "#" + next);
+  route();
+}
 function applyWorkspacePreference() {
   if (!user || normalizeRole(user.role) !== "both") { activeWorkspace = canMentor(user) && !canLearn(user) ? "mentor" : "learner"; return; }
   try {
@@ -816,16 +867,17 @@ function applyWorkspacePreference() {
       }
     }
     activeWorkspace = savedWorkspace === "mentor" ? "mentor" : "learner";
+    if (!hasAcknowledgedGuidelines("learner")) activeWorkspace = "learner";
   } catch (_workspaceError) { activeWorkspace = "learner"; }
 }
 function switchWorkspace() {
   if (!user || normalizeRole(user.role) !== "both") return;
-  activeWorkspace = activeWorkspace === "mentor" ? "learner" : "mentor";
-  try { window.localStorage.setItem(workspaceStorageKey(), activeWorkspace); } catch (_workspaceError) {}
-  paintRoleUI();
-  var next = activeWorkspace === "mentor" ? "dashboard" : "home";
-  history.replaceState(null, document.title, location.pathname + location.search + "#" + next);
-  route();
+  var nextWorkspace = activeWorkspace === "mentor" ? "learner" : "mentor";
+  if (!hasAcknowledgedGuidelines(nextWorkspace)) {
+    showMeridianGuidelines(nextWorkspace, function () { enterWorkspace(nextWorkspace); });
+    return;
+  }
+  enterWorkspace(nextWorkspace);
 }
 var G =
   '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.2 7-10.3 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
@@ -960,6 +1012,7 @@ async function syncAuthUser(authUser) {
   if (curRoute === "dashboard" && canMentor(user)) drawTutorDashboard();
   if (typeof drawMe === "function" && curRoute === "me") drawMe();
   route();
+  showGuidelinesForCurrentWorkspace();
 }
 
 function authErrorText(error) {

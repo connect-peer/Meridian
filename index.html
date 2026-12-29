@@ -444,6 +444,12 @@ dialog {
 dialog::backdrop {
   background: rgba(10, 15, 30, 0.55);
 }
+.meridian-guidelines-dialog { width: min(620px, calc(100% - 28px)); max-width: 620px; max-height: min(88vh, 760px); max-height: min(88dvh, 760px); overflow-y: auto; border-radius: 4px; }
+.meridian-guidelines-shell h2 { margin: 8px 0 10px; font-size: clamp(25px, 4vw, 34px); line-height: 1.08; }
+.meridian-guidelines-shell > p { line-height: 1.55; }
+.meridian-guidelines-shell ul { display: grid; gap: 12px; padding-left: 22px; color: var(--ink); line-height: 1.5; }
+.meridian-guidelines-note { padding: 12px 14px; border-left: 3px solid var(--brand); background: var(--soft); color: var(--muted); }
+.meridian-guidelines-shell #meridianGuidelinesAccept { margin-top: 8px; }
 dialog h3 {
   font-size: 24px;
 }
@@ -3251,13 +3257,23 @@ dialog.session-chat-dialog[open] {
       </form>
     </dialog>
     <dialog id="dlg" aria-labelledby="dt"><div id="dbody"></div></dialog>
+    <dialog id="meridianGuidelinesDialog" class="meridian-guidelines-dialog" aria-labelledby="meridianGuidelinesTitle">
+      <div class="meridian-guidelines-shell">
+        <p class="community-kicker" id="meridianGuidelinesRole">MERIDIAN COMMUNITY GUIDELINES</p>
+        <h2 id="meridianGuidelinesTitle"></h2>
+        <p id="meridianGuidelinesIntro"></p>
+        <ul id="meridianGuidelinesList"></ul>
+        <p class="meridian-guidelines-note">If someone breaks these guidelines, Meridian may review what happened and suspend their account when appropriate. If something feels unsafe, use the report option where it happened so our team can review the right context.</p>
+        <button class="btn" id="meridianGuidelinesAccept" type="button">I understand</button>
+      </div>
+    </dialog>
     <div id="meridianScrollExperience"></div>
     <div id="meridianRouteWipe" class="meridian-route-wipe" aria-hidden="true" hidden></div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
     <script src="supabase-config.js"></script>
     <script src="assets/mentor-orbit.js?v=20261208-butter-yellow"></script>
     <script src="assets/meridian-top-dock.js?v=20261206-glidingnav"></script>
-    <script src="app.js?v=20261217-feed-comments-pagination"></script>
+    <script src="app.js?v=20261217-workspace-guidelines"></script>
     <script type="module" src="assets/threeui-predictive-arc/threeui-predictive-arc.js?v=20261207-gold-radar"></script>
     <script src="assets/meridian-scroll-loader.js?v=20261217-landing-only-compass" defer></script>
     <script src="assets/meridian-motion.js?v=20261208-gsap-story" defer></script>
